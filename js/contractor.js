@@ -37,25 +37,21 @@
     }
   }
 
-  function renderActionStrip(store, app) {
+  function renderLedgerActionStrip(store) {
     const hasProjects = store.getState().contractor.projects.length > 0;
     return `
       <div class="action-strip">
         <button type="button" class="btn btn-primary" data-c-action="new-expense" ${!hasProjects ? 'disabled title="Create a project first"' : ''}>
           <i data-lucide="minus-circle"></i>
-          <span>Log Expense</span>
+          <span>+ Project Expense</span>
         </button>
         <button type="button" class="btn btn-secondary" data-c-action="new-installment" ${!hasProjects ? 'disabled title="Create a project first"' : ''}>
           <i data-lucide="plus-circle"></i>
-          <span>Installment</span>
+          <span>+ Client Installment</span>
         </button>
         <button type="button" class="btn btn-secondary" data-c-action="new-personal">
           <i data-lucide="wallet"></i>
-          <span>Personal Flow</span>
-        </button>
-        <button type="button" class="btn btn-ghost" data-c-action="new-project">
-          <i data-lucide="folder-plus"></i>
-          <span>New Project</span>
+          <span>+ Personal Flow</span>
         </button>
       </div>
     `;
@@ -65,157 +61,100 @@
     const summary = store.getContractorSummary();
     const state = store.getState();
     const userName = state.settings && state.settings.profileName ? state.settings.profileName : '';
-    const greetingPrefix = userName ? `Welcome, ${esc(userName)} &bull; ` : '';
+    const todayEC = global.EthioCal ? global.EthioCal.formatEC(store.todayISO()) : store.todayISO();
+    const activeProjects = state.contractor.projects.filter((p) => p.status === 'Active');
+    const overallPct = summary.totalContractValue > 0
+      ? Math.min(100, Math.round((summary.totalPaymentsReceived / summary.totalContractValue) * 100))
+      : 0;
 
-    const projectsHtml = state.contractor.projects.length === 0
+    const projectsHtml = activeProjects.length === 0
       ? `
         <div class="empty-state">
           <div class="empty-state-icon"><i data-lucide="hard-hat"></i></div>
-          <h3>No Civil Engineering Projects Yet</h3>
-          <p>Start real books by creating your first construction project, or load sample demo data in Settings to explore.</p>
-          <div class="empty-actions">
-            <button type="button" class="btn btn-primary" data-c-action="new-project">
-              <i data-lucide="folder-plus"></i>
-              <span>Create First Project</span>
-            </button>
-            <button type="button" class="btn btn-secondary" data-app-action="go-settings">
-              <i data-lucide="database"></i>
-              <span>Data &amp; Demo Options</span>
-            </button>
-          </div>
+          <h3>No Active Projects Yet</h3>
+          <p>Open the Projects tab below to create your first project.</p>
         </div>
       `
-      : state.contractor.projects
+      : activeProjects
           .map((p) => {
             const m = store.getProjectMetrics(p.id);
             const pct = m.contractValue > 0 ? Math.min(100, Math.round((m.paymentsReceived / m.contractValue) * 100)) : 0;
             const profitClass = m.estimatedProfit >= 0 ? 'positive' : 'negative';
             return `
-              <div class="record-item">
+              <button type="button" class="record-item project-overview-card" data-nav-view="projects">
                 <div class="record-main">
                   <div class="record-info">
                     <div class="record-title">${esc(p.name)}</div>
-                    <div class="record-sub">${esc(p.client)} &bull; ${esc(p.location)}</div>
+                    <div class="record-sub">${pct}% collected</div>
                   </div>
-                  <span class="badge ${p.status === 'Active' ? 'badge-accent' : 'badge-neutral'}">${esc(p.status)}</span>
+                  <span class="etb record-amount ${profitClass}">${store.formatETB(m.estimatedProfit)}</span>
                 </div>
                 <div class="progress-track" aria-label="Payment collection progress">
                   <div class="progress-fill" style="width:${pct}%"></div>
                 </div>
-                <div class="record-footer">
-                  <span class="etb">Contract: <strong>${store.formatETB(m.contractValue)}</strong></span>
-                  <span class="etb">Received: <strong>${store.formatETB(m.paymentsReceived)}</strong> (${pct}%)</span>
-                </div>
-                <div class="record-footer">
-                  <span class="etb">Expenses: <strong>${store.formatETB(m.projectExpenses)}</strong></span>
-                  <span class="etb record-amount ${profitClass}">Est. Profit: ${store.formatETB(m.estimatedProfit)}</span>
-                </div>
-                <div class="record-actions">
-                  <button type="button" class="btn btn-sm btn-secondary" data-c-action="view-project" data-id="${p.id}">
-                    <i data-lucide="bar-chart-3"></i>
-                    <span>Financial Breakdown</span>
-                  </button>
-                </div>
-              </div>
+              </button>
             `;
           })
           .join('');
 
-    const accountsHtml = summary.accounts
-      .map(
-        (acc) => `
-        <div class="record-item">
-          <div class="record-main">
-            <div class="record-info">
-              <div class="record-title">${esc(acc.name)}</div>
-              <div class="record-sub">${esc(acc.type)} Account &bull; Opening: <span class="etb">${store.formatETB(acc.openingBalance)}</span></div>
-            </div>
-            <div class="record-amount etb ${acc.balance >= 0 ? 'positive' : 'negative'}">${store.formatETB(acc.balance)}</div>
-          </div>
-          <div class="record-footer">
-            <span>Live Cash Balance</span>
-            <button type="button" class="btn btn-sm btn-ghost" data-c-action="edit-opening" data-id="${acc.id}">
-              <i data-lucide="sliders-horizontal"></i>
-              <span>Set Opening</span>
-            </button>
-          </div>
-        </div>
-      `
-      )
-      .join('');
-
     container.innerHTML = `
       <div class="page-header">
-        <div class="page-title-row">
-          <div>
-            <h1 class="page-title">Contractor Dashboard</h1>
-            <p class="page-subtitle">${greetingPrefix}Civil Engineering Cash Position vs. Project Profitability</p>
+        <div class="dash-greeting-card">
+          <div class="dash-greeting-top">
+            <h1 class="page-title">${userName ? `Welcome back, ${esc(userName)}` : 'Welcome back'}</h1>
+            <span class="badge badge-accent">${esc(todayEC)}</span>
           </div>
+          <p class="page-subtitle">${activeProjects.length} active project${activeProjects.length === 1 ? '' : 's'} &bull; Project Finance Overview</p>
         </div>
-        ${renderActionStrip(store, app)}
       </div>
 
       <div class="kpi-grid">
         <div class="kpi-card highlight">
           <div class="kpi-top">
-            <span class="kpi-label">Total Cash Position</span>
+            <span class="kpi-label">Available Cash</span>
             <span class="kpi-icon"><i data-lucide="landmark"></i></span>
           </div>
           <div class="kpi-value etb">${store.formatETB(summary.totalCashPosition)}</div>
-          <div class="kpi-meta">Combined CBE, Awash &amp; Cash on Hand</div>
+          <div class="kpi-meta">Across CBE, Awash &amp; Cash on Hand</div>
         </div>
 
         <div class="kpi-card">
           <div class="kpi-top">
-            <span class="kpi-label">Estimated Project Profit</span>
-            <span class="kpi-icon"><i data-lucide="trending-up"></i></span>
-          </div>
-          <div class="kpi-value etb">${store.formatETB(summary.estimatedProjectProfit)}</div>
-          <div class="kpi-meta">Client Payments minus Project Expenses</div>
-        </div>
-
-        <div class="kpi-card">
-          <div class="kpi-top">
-            <span class="kpi-label">Client Payments Received</span>
+            <span class="kpi-label">Contract vs. Received</span>
             <span class="kpi-icon"><i data-lucide="arrow-down-left"></i></span>
           </div>
           <div class="kpi-value etb">${store.formatETB(summary.totalPaymentsReceived)}</div>
-          <div class="kpi-meta etb">Contract: ${store.formatETB(summary.totalContractValue)} &bull; Outstanding: ${store.formatETB(summary.outstandingClientBalances)}</div>
+          <div class="progress-track" aria-label="Overall contract collection">
+            <div class="progress-fill" style="width:${overallPct}%"></div>
+          </div>
+          <div class="kpi-meta etb">Of ${store.formatETB(summary.totalContractValue)} (${overallPct}%)</div>
         </div>
 
         <div class="kpi-card">
           <div class="kpi-top">
-            <span class="kpi-label">Project Expenses</span>
-            <span class="kpi-icon"><i data-lucide="hammer"></i></span>
+            <span class="kpi-label">Pending Client Balance</span>
+            <span class="kpi-icon"><i data-lucide="clock"></i></span>
           </div>
-          <div class="kpi-value etb">${store.formatETB(summary.totalProjectExpenses)}</div>
-          <div class="kpi-meta etb">This EC Month: ${store.formatETB(summary.monthlyProjectExpenses)}</div>
+          <div class="kpi-value etb">${store.formatETB(summary.outstandingClientBalances)}</div>
+          <div class="kpi-meta">Remaining contract receivable</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Expenses &amp; Net Profit</span>
+            <span class="kpi-icon"><i data-lucide="trending-up"></i></span>
+          </div>
+          <div class="kpi-value etb" style="color:${summary.estimatedProjectProfit >= 0 ? 'var(--success)' : 'var(--danger)'};">${store.formatETB(summary.estimatedProjectProfit)}</div>
+          <div class="kpi-meta etb">Project Expenses: ${store.formatETB(summary.totalProjectExpenses)}</div>
         </div>
       </div>
 
-      <div class="callout callout-accent" style="margin-bottom:16px;">
-        <i data-lucide="shield-check"></i>
-        <div>
-          <strong>Strict Financial Separation Active:</strong> Owner personal contributions (${store.formatETB(summary.totalPersonalContributions)}) boost cash position only and are never counted as project profit. Personal withdrawals (${store.formatETB(summary.totalPersonalWithdrawals)}) are excluded from project expenses.
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title"><i data-lucide="building-2"></i> Active Projects</h2>
         </div>
-      </div>
-
-      <div class="grid-2">
-        <section class="card">
-          <div class="card-header">
-            <h2 class="card-title"><i data-lucide="building-2"></i> Active Projects</h2>
-            <button type="button" class="btn btn-sm btn-ghost" data-nav-view="projects">View All</button>
-          </div>
-          <div class="record-list">${projectsHtml}</div>
-        </section>
-
-        <section class="card">
-          <div class="card-header">
-            <h2 class="card-title"><i data-lucide="wallet"></i> Cash Accounts</h2>
-          </div>
-          <div class="record-list">${accountsHtml}</div>
-        </section>
-      </div>
+        <div class="record-list">${projectsHtml}</div>
+      </section>
     `;
 
     bindActions(container, store, app);
@@ -512,7 +451,7 @@
             <p class="page-subtitle">All installments, project expenses, and personal flows (void-protected)</p>
           </div>
         </div>
-        ${renderActionStrip(store, app)}
+        ${renderLedgerActionStrip(store)}
       </div>
 
       <div class="filter-bar">

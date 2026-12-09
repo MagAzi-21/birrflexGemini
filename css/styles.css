@@ -1850,6 +1850,31 @@ textarea.form-control {
   font-weight: 700;
 }
 
+.dash-greeting-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dash-greeting-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.project-overview-card {
+  width: 100%;
+  text-align: left;
+  transition: border-color 0.15s, transform 0.1s;
+}
+.project-overview-card:hover {
+  border-color: var(--accent-hover);
+}
+.project-overview-card:active {
+  transform: scale(0.99);
+}
+
 /* ==========================================================================
    Print / Export Friendly Summary
    ========================================================================== */
