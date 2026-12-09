@@ -17,10 +17,10 @@
 
   function getNavItems() {
     return [
-      { id: 'dashboard', label: 'Overview', icon: 'layout-dashboard' },
-      { id: 'inventory', label: 'Stock & POs', icon: 'boxes' },
-      { id: 'orders', label: 'Orders', icon: 'shopping-cart' },
-      { id: 'credit', label: 'Credit', icon: 'credit-card' }
+      { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+      { id: 'inventory', label: 'Inventory & POs', icon: 'boxes' },
+      { id: 'orders', label: 'Orders & Deliveries', icon: 'shopping-cart' },
+      { id: 'credit', label: 'Customers & Ledger', icon: 'credit-card' }
     ];
   }
 
@@ -183,20 +183,11 @@
       <div class="kpi-grid">
         <div class="kpi-card highlight">
           <div class="kpi-top">
-            <span class="kpi-label">Available Stock</span>
+            <span class="kpi-label">Available Stock Value</span>
             <span class="kpi-icon"><i data-lucide="boxes"></i></span>
           </div>
-          <div class="kpi-value tabular">${store.formatNumber(summary.totalAvailableCartons)} Cartons</div>
-          <div class="kpi-meta etb">Cost Value: ${store.formatETB(summary.inventoryCostValue)}</div>
-        </div>
-
-        <div class="kpi-card">
-          <div class="kpi-top">
-            <span class="kpi-label">Pending Incoming (POs)</span>
-            <span class="kpi-icon"><i data-lucide="truck"></i></span>
-          </div>
-          <div class="kpi-value tabular">${store.formatNumber(summary.totalPendingIncoming)} Cartons</div>
-          <div class="kpi-meta">Not counted in Available Stock until received</div>
+          <div class="kpi-value etb">${store.formatETB(summary.inventoryCostValue)}</div>
+          <div class="kpi-meta tabular">${store.formatNumber(summary.totalAvailableCartons)} Cartons &bull; ${summary.lowStockProducts.length} Low-Stock Alert(s)</div>
         </div>
 
         <div class="kpi-card">
@@ -205,16 +196,25 @@
             <span class="kpi-icon"><i data-lucide="clock"></i></span>
           </div>
           <div class="kpi-value tabular">${store.formatNumber(summary.pendingDeliveryCartons)} Cartons</div>
-          <div class="kpi-meta">Across ${summary.pendingDeliveryOrdersCount} open customer order(s)</div>
+          <div class="kpi-meta">Across ${summary.pendingDeliveryOrdersCount} open order(s) &bull; Incoming POs: ${store.formatNumber(summary.totalPendingIncoming)}</div>
         </div>
 
         <div class="kpi-card">
           <div class="kpi-top">
-            <span class="kpi-label">Outstanding Credit</span>
+            <span class="kpi-label">Ethiopian Month Sales</span>
+            <span class="kpi-icon"><i data-lucide="trending-up"></i></span>
+          </div>
+          <div class="kpi-value etb">${store.formatETB(summary.monthlySalesValue)}</div>
+          <div class="kpi-meta etb">Today: ${store.formatETB(summary.dailySalesValue)} &bull; Cash Collected: ${store.formatETB(summary.totalCollected)}</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Credit &amp; Payables</span>
             <span class="kpi-icon"><i data-lucide="credit-card"></i></span>
           </div>
           <div class="kpi-value etb">${store.formatETB(summary.totalOutstandingCredit)}</div>
-          <div class="kpi-meta etb">This EC Month Sales: ${store.formatETB(summary.monthlySalesValue)} &bull; Collected: ${store.formatETB(summary.totalCollected)}</div>
+          <div class="kpi-meta etb">Customer Receivables &bull; Supplier Payables: ${store.formatETB(summary.supplierPayables)}</div>
         </div>
       </div>
 

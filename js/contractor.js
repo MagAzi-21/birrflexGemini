@@ -17,9 +17,10 @@
 
   function getNavItems() {
     return [
-      { id: 'dashboard', label: 'Overview', icon: 'layout-dashboard' },
+      { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
       { id: 'projects', label: 'Projects', icon: 'building-2' },
-      { id: 'ledger', label: 'Ledger', icon: 'receipt' }
+      { id: 'ledger', label: 'Payments & Expenses', icon: 'receipt' },
+      { id: 'accounts', label: 'Accounts & Reports', icon: 'landmark' }
     ];
   }
 
@@ -29,6 +30,8 @@
       renderProjects(container, store, app);
     } else if (view === 'ledger') {
       renderLedger(container, store, app);
+    } else if (view === 'accounts') {
+      renderAccounts(container, store, app);
     } else {
       renderDashboard(container, store, app);
     }
@@ -177,7 +180,7 @@
             <span class="kpi-icon"><i data-lucide="arrow-down-left"></i></span>
           </div>
           <div class="kpi-value etb">${store.formatETB(summary.totalPaymentsReceived)}</div>
-          <div class="kpi-meta etb">Of ${store.formatETB(summary.totalContractValue)} total contracts</div>
+          <div class="kpi-meta etb">Contract: ${store.formatETB(summary.totalContractValue)} &bull; Outstanding: ${store.formatETB(summary.outstandingClientBalances)}</div>
         </div>
 
         <div class="kpi-card">
@@ -214,6 +217,86 @@
         </section>
       </div>
     `;
+
+    bindActions(container, store, app);
+  }
+
+  function renderAccounts(container, store, app) {
+    const summary = store.getContractorSummary();
+    const accountsHtml = summary.accounts
+      .map(
+        (acc) => `
+        <div class="record-item">
+          <div class="record-main">
+            <div class="record-info">
+              <div class="record-title">${esc(acc.name)}</div>
+              <div class="record-sub">${esc(acc.type)} Account &bull; Opening: <span class="etb">${store.formatETB(acc.openingBalance)}</span></div>
+            </div>
+            <div class="record-amount etb ${acc.balance >= 0 ? 'positive' : 'negative'}">${store.formatETB(acc.balance)}</div>
+          </div>
+          <div class="record-footer">
+            <span>Live Cash Balance</span>
+            <button type="button" class="btn btn-sm btn-ghost" data-c-action="edit-opening" data-id="${acc.id}">
+              <i data-lucide="sliders-horizontal"></i>
+              <span>Set Opening</span>
+            </button>
+          </div>
+        </div>
+      `
+      )
+      .join('');
+
+    container.innerHTML = `
+      <div class="page-header">
+        <div class="page-title-row">
+          <div>
+            <h1 class="page-title">Accounts &amp; Reports</h1>
+            <p class="page-subtitle">Cash Accounts (Total: <strong class="etb">${store.formatETB(summary.totalCashPosition)}</strong>) &amp; Project CSV Reports</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title"><i data-lucide="landmark"></i> Cash Accounts</h2>
+          </div>
+          <div class="record-list">${accountsHtml}</div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title"><i data-lucide="file-spreadsheet"></i> Project Reports</h2>
+          </div>
+          <div class="form-stack">
+            <p class="record-sub">Download clean CSV spreadsheets for your projects or print a summary.</p>
+            <div class="action-strip">
+              <button type="button" class="btn btn-primary btn-sm" data-c-csv="project_expenses">
+                <i data-lucide="download"></i>
+                <span>Project Expenses (.csv)</span>
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" data-c-csv="client_installments">
+                <i data-lucide="download"></i>
+                <span>Client Installments (.csv)</span>
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm" id="c-print-btn">
+                <i data-lucide="printer"></i>
+                <span>Print Summary</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    `;
+
+    container.querySelectorAll('[data-c-csv]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const file = store.exportCSV(btn.dataset.cCsv);
+        if (file) app.toast(`Exported ${file}`);
+      });
+    });
+    const printBtn = container.querySelector('#c-print-btn');
+    if (printBtn) printBtn.addEventListener('click', () => global.print());
 
     bindActions(container, store, app);
   }

@@ -68,28 +68,28 @@
 
   function syncWorkspaceUI() {
     const state = global.BirrFlexStore.getState();
-    const active = state.settings.activeWorkspace;
-    const locked = state.settings.lockedWorkspace;
+    const active = state.settings.activeWorkspace === 'distributor' ? 'distributor' : 'contractor';
+    const profileName = state.settings.profileName || '';
+    const shortLabel = active === 'distributor' ? 'Business Finance' : 'Project Finance';
+    const iconName = active === 'distributor' ? 'package' : 'hard-hat';
 
-    document.querySelectorAll('.ws-btn').forEach((btn) => {
-      const ws = btn.dataset.workspace;
-      btn.classList.toggle('active', ws === active);
-      btn.disabled = Boolean(locked && locked !== ws);
+    ['desktop-workspace-badge', 'mobile-workspace-badge'].forEach((id) => {
+      const badge = document.getElementById(id);
+      if (!badge) return;
+      badge.innerHTML = `<i data-lucide="${iconName}"></i><span class="ws-mode-label">${shortLabel}</span>`;
     });
 
-    const lockBadge = document.getElementById('sidebar-lock-badge');
-    const lockBanner = document.getElementById('workspace-lock-banner');
-    const lockBannerText = document.getElementById('lock-banner-text');
+    const deskProf = document.getElementById('desktop-profile-badge');
+    if (deskProf) {
+      deskProf.classList.toggle('hidden', !profileName);
+      const nameSpan = deskProf.querySelector('.profile-pill-name');
+      if (nameSpan) nameSpan.textContent = profileName;
+    }
 
-    if (locked) {
-      if (lockBadge) lockBadge.classList.remove('hidden');
-      if (lockBanner) lockBanner.classList.remove('hidden');
-      if (lockBannerText) {
-        lockBannerText.textContent = `Workspace locked to ${locked === 'contractor' ? 'Contractor' : 'Distributor'}`;
-      }
-    } else {
-      if (lockBadge) lockBadge.classList.add('hidden');
-      if (lockBanner) lockBanner.classList.add('hidden');
+    const mobProf = document.getElementById('mobile-profile-badge');
+    if (mobProf) {
+      mobProf.classList.toggle('hidden', !profileName);
+      mobProf.textContent = profileName;
     }
   }
 
@@ -113,7 +113,8 @@
       )
       .join('');
 
-    bottomNav.innerHTML = items
+    const mobileItems = items.concat([{ id: 'settings', label: 'Settings', icon: 'settings' }]);
+    bottomNav.innerHTML = mobileItems
       .map(
         (it) => `
         <button type="button" class="bottom-nav-item ${currentView === it.id ? 'active' : ''}" data-nav-view="${it.id}">
@@ -215,17 +216,16 @@
 
         <section class="card">
           <div class="card-header">
-            <h2 class="card-title"><i data-lucide="shield-check"></i> Workspace Isolation Lock</h2>
+            <h2 class="card-title"><i data-lucide="shield-check"></i> Workspace Mode</h2>
           </div>
           <div class="form-stack">
-            <p class="record-sub">Lock this device to one brother's business so entries are never logged into the wrong workspace by mistake.</p>
-            <div class="form-group">
-              <label class="form-label" for="s-ws-lock">Default / Locked Workspace</label>
-              <select id="s-ws-lock" class="form-control">
-                <option value="" ${locked === '' ? 'selected' : ''}>Unlocked (Allow switching both)</option>
-                <option value="contractor" ${locked === 'contractor' ? 'selected' : ''}>Lock to Contractor Only</option>
-                <option value="distributor" ${locked === 'distributor' ? 'selected' : ''}>Lock to Distributor Only</option>
-              </select>
+            <p class="record-sub">Active Mode: <span class="badge badge-accent">${state.settings.activeWorkspace === 'distributor' ? 'Business Finance Management' : 'Project Finance Management'}</span></p>
+            <p class="record-sub">Your app is isolated to this workspace. If you accidentally chose the wrong mode during setup, you can switch safely below.</p>
+            <div>
+              <button type="button" class="btn btn-secondary btn-sm" id="s-switch-mode-btn">
+                <i data-lucide="repeat"></i>
+                <span>Switch Workspace Mode</span>
+              </button>
             </div>
             <div class="form-group">
               <label class="form-label" for="s-date-style">Ethiopian Calendar Display Style</label>
@@ -281,22 +281,29 @@
           </div>
           <div class="form-stack">
             <div class="action-strip">
-              <button type="button" class="btn btn-secondary btn-sm" data-csv="project_expenses">
-                <i data-lucide="download"></i>
-                <span>Project Expenses (.csv)</span>
-              </button>
-              <button type="button" class="btn btn-secondary btn-sm" data-csv="client_installments">
-                <i data-lucide="download"></i>
-                <span>Client Installments (.csv)</span>
-              </button>
-              <button type="button" class="btn btn-secondary btn-sm" data-csv="inventory_stock">
-                <i data-lucide="download"></i>
-                <span>Inventory Stock (.csv)</span>
-              </button>
-              <button type="button" class="btn btn-secondary btn-sm" data-csv="customer_credits">
-                <i data-lucide="download"></i>
-                <span>Customer Credit Balances (.csv)</span>
-              </button>
+              ${
+                state.settings.activeWorkspace === 'distributor'
+                  ? `
+                    <button type="button" class="btn btn-secondary btn-sm" data-csv="inventory_stock">
+                      <i data-lucide="download"></i>
+                      <span>Inventory Stock (.csv)</span>
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-csv="customer_credits">
+                      <i data-lucide="download"></i>
+                      <span>Customer Credit Balances (.csv)</span>
+                    </button>
+                  `
+                  : `
+                    <button type="button" class="btn btn-secondary btn-sm" data-csv="project_expenses">
+                      <i data-lucide="download"></i>
+                      <span>Project Expenses (.csv)</span>
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-csv="client_installments">
+                      <i data-lucide="download"></i>
+                      <span>Client Installments (.csv)</span>
+                    </button>
+                  `
+              }
               <button type="button" class="btn btn-ghost btn-sm" id="btn-print-summary">
                 <i data-lucide="printer"></i>
                 <span>Print Summary</span>
@@ -339,11 +346,26 @@
       startWelcomeAndWizard();
     });
 
-    container.querySelector('#s-ws-lock').addEventListener('change', (e) => {
-      store.setLockedWorkspace(e.target.value || null);
-      syncWorkspaceUI();
-      renderNav();
-      toast(e.target.value ? `Workspace locked to ${e.target.value}.` : 'Workspace unlocked.');
+    container.querySelector('#s-switch-mode-btn').addEventListener('click', () => {
+      const current = state.settings.activeWorkspace;
+      const target = current === 'distributor' ? 'contractor' : 'distributor';
+      const targetLabel = target === 'distributor' ? 'Business Finance Management (Distributor)' : 'Project Finance Management (Contractor)';
+      openModal('Switch Workspace Mode', `
+        <div class="form-stack">
+          <div class="callout callout-warning">
+            <i data-lucide="alert-triangle"></i>
+            <span>You are about to switch this device to <strong>${targetLabel}</strong>. Your existing saved data will remain safe.</span>
+          </div>
+          <button type="button" class="btn btn-primary btn-block" id="confirm-switch-mode">Confirm Switch to ${target === 'distributor' ? 'Business Finance' : 'Project Finance'}</button>
+        </div>
+      `);
+      document.getElementById('confirm-switch-mode').addEventListener('click', () => {
+        store.setWorkspaceMode(target);
+        closeModal();
+        currentView = 'dashboard';
+        toast(`Switched to ${target === 'distributor' ? 'Business Finance' : 'Project Finance'}.`);
+        render();
+      });
     });
 
     container.querySelector('#s-date-style').addEventListener('change', (e) => {
@@ -460,16 +482,6 @@
       }
     });
 
-    // Workspace switchers
-    document.querySelectorAll('.ws-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const res = store.setActiveWorkspace(btn.dataset.workspace);
-        if (!res.ok) return toast(res.error, true);
-        currentView = 'dashboard';
-        render();
-      });
-    });
-
     // Dynamic nav delegation (sidebar + bottom nav)
     document.addEventListener('click', (e) => {
       const navTarget = e.target.closest('#sidebar-nav [data-nav-view], #bottom-nav [data-nav-view]');
@@ -480,7 +492,7 @@
     });
 
     // Settings buttons
-    ['sidebar-settings-btn', 'mobile-settings-btn', 'unlock-workspace-shortcut'].forEach((id) => {
+    ['sidebar-settings-btn', 'mobile-settings-btn'].forEach((id) => {
       const btn = document.getElementById(id);
       if (btn) {
         btn.addEventListener('click', () => {
@@ -794,6 +806,7 @@
   function completeOnboarding() {
     const store = global.BirrFlexStore;
     const chosenWs = obState.workspace || store.getState().settings.activeWorkspace || 'contractor';
+    store.setWorkspaceMode(chosenWs);
     store.updateProfileSettings({
       profileName: obState.name,
       activeWorkspace: chosenWs,

@@ -3,6 +3,7 @@
 
   const STORAGE_KEY = 'birrflex_state_v1';
   const SECURITY_KEY = 'birrflex_security';
+  const WORKSPACE_KEY = 'birrflex_workspace';
 
   function hashPattern(seq) {
     const str = 'bf_pat_' + String(seq || '');
@@ -454,6 +455,11 @@
       if (!parsed || !parsed.contractor || !parsed.distributor) {
         return createEmptyState();
       }
+      const savedWs = localStorage.getItem(WORKSPACE_KEY);
+      if (savedWs === 'contractor' || savedWs === 'distributor') {
+        parsed.settings = parsed.settings || {};
+        parsed.settings.activeWorkspace = savedWs;
+      }
       return parsed;
     } catch (e) {
       return createEmptyState();
@@ -526,10 +532,19 @@
     return { ok: true };
   }
 
+  function setWorkspaceMode(ws) {
+    const mode = ws === 'distributor' ? 'distributor' : 'contractor';
+    localStorage.setItem(WORKSPACE_KEY, mode);
+    state.settings.activeWorkspace = mode;
+    logAudit('system', 'SET_WORKSPACE_MODE', 'settings', 'workspace_mode', `Switched active workspace mode to ${mode === 'contractor' ? 'Project Finance Management' : 'Business Finance Management'}`);
+    save();
+    return { ok: true, workspace: mode };
+  }
   function setLockedWorkspace(wsOrNull) {
     state.settings.lockedWorkspace = wsOrNull || null;
     if (wsOrNull) {
       state.settings.activeWorkspace = wsOrNull;
+      localStorage.setItem(WORKSPACE_KEY, wsOrNull);
     }
     logAudit(
       'system',
@@ -669,11 +684,14 @@
       .filter((i) => i.status !== 'void' && isSameMonth(i.date, today))
       .reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
 
+    const outstandingClientBalances = Math.max(0, totalContractValue - totalPaymentsReceived);
+
     return {
       accounts,
       totalCashPosition,
       totalContractValue,
       totalPaymentsReceived,
+      outstandingClientBalances,
       totalProjectExpenses,
       totalPersonalContributions,
       totalPersonalWithdrawals,
@@ -837,12 +855,26 @@
 
     const today = todayISO();
     const isSameMonth = global.EthioCal ? global.EthioCal.isSameECMonth : () => false;
+    const dailySalesValue = activeOrders
+      .filter((o) => o.orderDate === today)
+      .reduce((s, o) => s + (Number(o.orderTotal) || 0), 0);
     const monthlySalesValue = activeOrders
       .filter((o) => isSameMonth(o.orderDate, today))
       .reduce((s, o) => s + (Number(o.orderTotal) || 0), 0);
     const monthlyCollected = state.distributor.customerPayments
       .filter((p) => p.status !== 'void' && isSameMonth(p.date, today))
       .reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    const supplierPayables = state.distributor.purchaseOrders
+      .filter((po) => po.status !== 'void' && po.status !== 'received')
+      .reduce((sum, po) => {
+        return (
+          sum +
+          po.items.reduce(
+            (isum, it) => isum + Math.max(0, (Number(it.orderedCartons) || 0) - (Number(it.receivedCartons) || 0)) * (Number(it.unitCost) || 0),
+            0
+          )
+        );
+      }, 0);
 
     return {
       totalAvailableCartons,
@@ -854,8 +886,10 @@
       totalOutstandingCredit,
       pendingDeliveryOrdersCount: pendingDeliveryOrders.length,
       pendingDeliveryCartons,
+      dailySalesValue,
       monthlySalesValue,
-      monthlyCollected
+      monthlyCollected,
+      supplierPayables
     };
   }
 
@@ -1345,6 +1379,7 @@
     setTheme,
     setDateStyle,
     updateProfileSettings,
+    setWorkspaceMode,
     getSecurity,
     setPatternLock,
     verifyPatternLock,

@@ -202,24 +202,16 @@
         <span class="ec-today-text">Loading E.C...</span>
       </div>
 
-      <!-- Workspace Switcher (Desktop) -->
+      <!-- Active Workspace Mode Badge (Desktop) -->
       <div class="workspace-switcher-box">
-        <div class="workspace-label-row">
-          <span class="micro-label">ACTIVE WORKSPACE</span>
-          <span id="sidebar-lock-badge" class="lock-badge hidden" title="Workspace locked in Settings">
-            <i data-lucide="lock"></i>
-            <span>Locked</span>
-          </span>
+        <span class="micro-label">ACTIVE WORKSPACE</span>
+        <div class="ws-mode-badge" id="desktop-workspace-badge">
+          <i data-lucide="hard-hat"></i>
+          <span class="ws-mode-label">Project Finance</span>
         </div>
-        <div class="workspace-toggle" role="tablist" aria-label="Workspace Switcher">
-          <button type="button" class="ws-btn active" data-workspace="contractor" id="ws-btn-contractor-desktop">
-            <i data-lucide="hard-hat"></i>
-            <span>Contractor</span>
-          </button>
-          <button type="button" class="ws-btn" data-workspace="distributor" id="ws-btn-distributor-desktop">
-            <i data-lucide="package"></i>
-            <span>Distributor</span>
-          </button>
+        <div class="profile-pill hidden" id="desktop-profile-badge">
+          <i data-lucide="user"></i>
+          <span class="profile-pill-name"></span>
         </div>
       </div>
 
@@ -253,15 +245,12 @@
         </div>
 
         <div class="topbar-center">
-          <div class="workspace-toggle compact" role="tablist" aria-label="Workspace Switcher">
-            <button type="button" class="ws-btn active" data-workspace="contractor" id="ws-btn-contractor-mobile">
+          <div class="mobile-header-identity">
+            <div class="ws-mode-badge compact" id="mobile-workspace-badge">
               <i data-lucide="hard-hat"></i>
-              <span>Contractor</span>
-            </button>
-            <button type="button" class="ws-btn" data-workspace="distributor" id="ws-btn-distributor-mobile">
-              <i data-lucide="package"></i>
-              <span>Distributor</span>
-            </button>
+              <span class="ws-mode-label">Project Finance</span>
+            </div>
+            <span class="mobile-profile-name hidden" id="mobile-profile-badge"></span>
           </div>
         </div>
 
@@ -282,15 +271,6 @@
       <div class="ec-mobile-bar" id="ec-today-badge-mobile">
         <i data-lucide="calendar"></i>
         <span class="ec-today-text">Loading E.C...</span>
-      </div>
-
-      <!-- Workspace Lock Banner (shown when locked to one brother's business) -->
-      <div id="workspace-lock-banner" class="lock-banner hidden">
-        <div class="lock-banner-content">
-          <i data-lucide="shield-check"></i>
-          <span id="lock-banner-text">Workspace locked to Contractor</span>
-        </div>
-        <button type="button" class="btn-link" id="unlock-workspace-shortcut">Manage in Settings</button>
       </div>
 
       <!-- Main Content Mount -->
