@@ -491,16 +491,14 @@
       }
     });
 
-    // Settings buttons
-    ['sidebar-settings-btn', 'mobile-settings-btn'].forEach((id) => {
-      const btn = document.getElementById(id);
-      if (btn) {
-        btn.addEventListener('click', () => {
-          currentView = 'settings';
-          render();
-        });
-      }
-    });
+    // Settings button (desktop sidebar)
+    const sidebarSettingsBtn = document.getElementById('sidebar-settings-btn');
+    if (sidebarSettingsBtn) {
+      sidebarSettingsBtn.addEventListener('click', () => {
+        currentView = 'settings';
+        render();
+      });
+    }
 
     // Modal close handlers
     document.getElementById('modal-close-btn').addEventListener('click', closeModal);
