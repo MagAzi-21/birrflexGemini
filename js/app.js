@@ -424,6 +424,37 @@
     });
 
     container.querySelector('#btn-clear-real-books').addEventListener('click', () => {
+      const sec = store.getSecurity();
+      if (sec.enabled) {
+        openModal('Authenticate to Reset All Data', `
+          <div class="form-stack" style="align-items:center; text-align:center;">
+            <div class="callout callout-warning" style="text-align:left;">
+              <i data-lucide="alert-triangle"></i>
+              <span>This wipes all projects, transactions, products, POs, and orders back to 0 ETB. Draw your unlock pattern to confirm.</span>
+            </div>
+            <p id="reset-pat-msg" class="ob-scan-hint">Draw your unlock pattern to reset data</p>
+            <div id="reset-pat-mount" class="pattern-pad-mount"></div>
+          </div>
+        `);
+        const msgEl = document.getElementById('reset-pat-msg');
+        mountPatternGrid(document.getElementById('reset-pat-mount'), {
+          onTooShort: () => setHintMessage(msgEl, 'Connect at least 4 dots', 'error'),
+          onComplete: (seq, padCtrl) => {
+            if (store.verifyPatternLock(seq)) {
+              padCtrl.clear();
+              store.clearAllData();
+              closeModal();
+              toast('All data reset to 0 ETB.');
+              render();
+            } else {
+              padCtrl.flashError();
+              setHintMessage(msgEl, 'Incorrect pattern — try again', 'error');
+            }
+          }
+        });
+        return;
+      }
+
       openModal('Reset All Data', `
         <div class="form-stack">
           <div class="callout callout-warning">
