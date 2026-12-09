@@ -61,7 +61,7 @@
     const state = store.getState();
     const summary = store.getDistributorSummary();
     const userName = state.settings && state.settings.profileName ? state.settings.profileName : '';
-    const greetingPrefix = userName ? `Welcome, ${esc(userName)} &bull; ` : '';
+    const todayEC = global.EthioCal ? global.EthioCal.formatEC(store.todayISO()) : store.todayISO();
 
     const productsEmpty = state.distributor.products.length === 0;
     const pendingOrders = state.distributor.customerOrders.filter(
@@ -149,10 +149,11 @@
 
     container.innerHTML = `
       <div class="page-header">
-        <div class="page-title-row">
-          <div>
-            <h1 class="page-title">Distributor Dashboard</h1>
-            <p class="page-subtitle">${greetingPrefix}Wholesale FMCG Cartons, Pending Deliveries &amp; Customer Credit</p>
+        <div class="dash-greeting-card">
+          <h1 class="page-title">${userName ? `Welcome back, ${esc(userName)}` : 'Welcome back'}</h1>
+          <div class="dash-greeting-meta">
+            <span class="badge badge-accent">${esc(todayEC)}</span>
+            <span class="page-subtitle">${summary.pendingDeliveryOrdersCount} pending deliver${summary.pendingDeliveryOrdersCount === 1 ? 'y' : 'ies'}</span>
           </div>
         </div>
         ${renderActionStrip(store)}

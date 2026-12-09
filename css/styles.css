@@ -1853,12 +1853,11 @@ textarea.form-control {
 .dash-greeting-card {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
-.dash-greeting-top {
+.dash-greeting-meta {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
 }

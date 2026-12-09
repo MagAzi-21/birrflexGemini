@@ -100,11 +100,11 @@
     container.innerHTML = `
       <div class="page-header">
         <div class="dash-greeting-card">
-          <div class="dash-greeting-top">
-            <h1 class="page-title">${userName ? `Welcome back, ${esc(userName)}` : 'Welcome back'}</h1>
+          <h1 class="page-title">${userName ? `Welcome back, ${esc(userName)}` : 'Welcome back'}</h1>
+          <div class="dash-greeting-meta">
             <span class="badge badge-accent">${esc(todayEC)}</span>
+            <span class="page-subtitle">${activeProjects.length} active project${activeProjects.length === 1 ? '' : 's'}</span>
           </div>
-          <p class="page-subtitle">${activeProjects.length} active project${activeProjects.length === 1 ? '' : 's'} &bull; Project Finance Overview</p>
         </div>
       </div>
 
