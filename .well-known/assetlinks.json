@@ -1,12 +1,8 @@
-[
-  {
-    "relation": ["delegate_permission/common.handle_all_urls"],
-    "target": {
-      "namespace": "android_app",
-      "package_name": "com.birrflex.app",
-      "sha256_cert_fingerprints": [
-        "REPLACE_WITH_PWABUILDER_SHA256_FINGERPRINT"
-      ]
-    }
-  }
-]
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.birrflex_gemini.twa",
+        "sha256_cert_fingerprints": ["B8:A8:73:D4:F2:80:F6:90:45:03:38:43:04:0F:D2:2A:EA:2B:C0:D3:96:3B:D9:25:FF:D0:1A:0D:FF:B0:18:51"]
+      }
+    }]
