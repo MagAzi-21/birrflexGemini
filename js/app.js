@@ -136,6 +136,8 @@
     const locked = state.settings.lockedWorkspace || '';
     const isDemo = state.settings.mode === 'demo';
     const dateStyle = state.settings.dateStyle || 'en';
+    const profileName = state.settings.profileName || '';
+    const biometricEnabled = Boolean(state.settings.biometricEnabled);
     const ecSampleEn = global.EthioCal ? global.EthioCal.formatEC(store.todayISO(), { style: 'en' }) : 'Hidar 30, 2019 E.C.';
     const ecSampleAm = global.EthioCal ? global.EthioCal.formatEC(store.todayISO(), { style: 'am' }) : 'ሕዳር 30, 2019 ዓ.ም.';
 
@@ -173,6 +175,36 @@
       </div>
 
       <div class="grid-2">
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title"><i data-lucide="user-check"></i> Profile &amp; Security Lock</h2>
+          </div>
+          <div class="form-stack">
+            <div class="form-group">
+              <label class="form-label" for="s-profile-name">Profile Name</label>
+              <div style="display:flex; gap:8px;">
+                <input id="s-profile-name" class="form-control" type="text" value="${esc(profileName)}" placeholder="Your name" />
+                <button type="button" class="btn btn-secondary" id="s-save-name-btn">Save</button>
+              </div>
+            </div>
+            <div class="record-item">
+              <div class="record-main">
+                <div class="record-info">
+                  <div class="record-title">Fingerprint / PIN Lock</div>
+                  <div class="record-sub">${biometricEnabled ? 'Enabled on app launch' : 'Disabled'}</div>
+                </div>
+                <button type="button" class="btn btn-sm ${biometricEnabled ? 'btn-primary' : 'btn-secondary'}" id="s-toggle-lock-btn">
+                  ${biometricEnabled ? 'Disable Lock' : 'Enable Lock'}
+                </button>
+              </div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="s-replay-onboarding-btn" style="align-self:flex-start;">
+              <i data-lucide="rotate-ccw"></i>
+              <span>Replay Onboarding</span>
+            </button>
+          </div>
+        </section>
+
         <section class="card">
           <div class="card-header">
             <h2 class="card-title"><i data-lucide="shield-check"></i> Workspace Isolation Lock</h2>
@@ -273,6 +305,48 @@
         <div class="record-list">${auditHtml}</div>
       </section>
     `;
+
+    container.querySelector('#s-save-name-btn').addEventListener('click', () => {
+      const val = container.querySelector('#s-profile-name').value.trim();
+      store.updateProfileSettings({ profileName: val });
+      toast('Profile name updated.');
+      render();
+    });
+
+    container.querySelector('#s-toggle-lock-btn').addEventListener('click', () => {
+      const nextState = !state.settings.biometricEnabled;
+      if (nextState && !state.settings.biometricCredId && !state.settings.pinFallback) {
+        // Prompt user to set a quick 4-digit PIN or biometric via onboarding security step
+        openModal('Enable Security Lock', `
+          <form id="s-enable-pin-form" class="form-stack">
+            <div class="form-group">
+              <label class="form-label" for="s-new-pin">Set a 4-Digit Unlock PIN</label>
+              <input id="s-new-pin" class="form-control tabular" type="password" inputmode="numeric" pattern="\\d{4}" maxlength="4" required placeholder="4-digit PIN" />
+              <span class="form-hint">Used to unlock BirrFlex on app launch.</span>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Enable Lock</button>
+          </form>
+        `);
+        document.getElementById('s-enable-pin-form').addEventListener('submit', (ev) => {
+          ev.preventDefault();
+          const pin = document.getElementById('s-new-pin').value.trim();
+          if (!/^\d{4}$/.test(pin)) return toast('Enter a valid 4-digit PIN.', true);
+          store.updateProfileSettings({ biometricEnabled: true, pinFallback: pin });
+          closeModal();
+          toast('Security lock enabled.');
+          render();
+        });
+        return;
+      }
+      store.updateProfileSettings({ biometricEnabled: nextState });
+      toast(nextState ? 'Security lock enabled.' : 'Security lock disabled.');
+      render();
+    });
+
+    container.querySelector('#s-replay-onboarding-btn').addEventListener('click', () => {
+      localStorage.removeItem('birrflex_onboarded');
+      startWelcomeAndWizard();
+    });
 
     container.querySelector('#s-ws-lock').addEventListener('change', (e) => {
       store.setLockedWorkspace(e.target.value || null);
@@ -459,30 +533,328 @@
     render();
   }
 
-  function initStartupSequence() {
-    const splashEl = document.getElementById('startup-splash');
-    const welcomeEl = document.getElementById('startup-welcome');
-    const getStartedBtn = document.getElementById('welcome-get-started');
+  // =========================================================================
+  // Launch, First-Time Onboarding Wizard & Biometric/PIN Unlock
+  // =========================================================================
+  let obState = {
+    name: '',
+    workspace: '',
+    credId: '',
+    pin: '',
+    biometricEnabled: false
+  };
 
-    if (!splashEl || !welcomeEl) return;
-
-    // Hold Stage 1 Splash for 3 seconds (3000ms), then cross-fade (300ms) into Stage 2 Welcome
+  function fadeOutEl(el, cb) {
+    if (!el) return;
+    el.classList.add('fade-out');
     setTimeout(() => {
+      el.classList.add('hidden');
+      el.classList.remove('fade-out');
+      if (cb) cb();
+    }, 300);
+  }
+
+  function showOnboardingStep(stepNum) {
+    [1, 2, 3].forEach((n) => {
+      const sec = document.getElementById(`ob-step-${n}`);
+      const dot = document.querySelector(`[data-step-dot="${n}"]`);
+      if (sec) sec.classList.toggle('hidden', n !== stepNum);
+      if (dot) dot.classList.toggle('active', n === stepNum);
+    });
+    const skipBtn = document.getElementById('ob-skip-btn');
+    if (skipBtn) skipBtn.classList.toggle('hidden', stepNum !== 3);
+    if (stepNum === 3) showSecuritySubstate('3a');
+    refreshIcons();
+  }
+
+  function showSecuritySubstate(sub) {
+    ['3a', '3b', '3c'].forEach((s) => {
+      const el = document.getElementById(`ob-sec-${s}`);
+      if (el) el.classList.toggle('hidden', s !== sub);
+    });
+    refreshIcons();
+  }
+
+  function completeOnboarding() {
+    const store = global.BirrFlexStore;
+    const chosenWs = obState.workspace || store.getState().settings.activeWorkspace || 'contractor';
+    store.updateProfileSettings({
+      profileName: obState.name,
+      activeWorkspace: chosenWs,
+      biometricEnabled: obState.biometricEnabled,
+      biometricCredId: obState.credId,
+      pinFallback: obState.pin
+    });
+    localStorage.setItem('birrflex_onboarded', 'true');
+    currentView = 'dashboard';
+    render();
+    fadeOutEl(document.getElementById('onboarding-wizard'));
+  }
+
+  function startWelcomeAndWizard() {
+    const welcomeEl = document.getElementById('startup-welcome');
+    if (welcomeEl) {
       welcomeEl.classList.remove('hidden');
-      splashEl.classList.add('fade-out');
-      setTimeout(() => {
-        splashEl.classList.add('hidden');
-      }, 300);
-    }, 3000);
+      refreshIcons();
+    }
+  }
+
+  async function tryWebAuthnRegister() {
+    if (!global.PublicKeyCredential || !navigator.credentials || !navigator.credentials.create) {
+      return { ok: false };
+    }
+    try {
+      const challenge = new Uint8Array(32);
+      crypto.getRandomValues(challenge);
+      const userId = new Uint8Array(16);
+      crypto.getRandomValues(userId);
+      const cred = await navigator.credentials.create({
+        publicKey: {
+          challenge,
+          rp: { name: 'BirrFlex' },
+          user: {
+            id: userId,
+            name: obState.name || 'birrflex-user',
+            displayName: obState.name || 'BirrFlex User'
+          },
+          pubKeyCredParams: [
+            { type: 'public-key', alg: -7 },
+            { type: 'public-key', alg: -257 }
+          ],
+          authenticatorSelection: {
+            authenticatorAttachment: 'platform',
+            userVerification: 'preferred'
+          },
+          timeout: 60000
+        }
+      });
+      if (cred && cred.id) {
+        return { ok: true, credId: cred.id };
+      }
+      return { ok: false };
+    } catch (e) {
+      return { ok: false };
+    }
+  }
+
+  async function tryWebAuthnVerify() {
+    if (!global.PublicKeyCredential || !navigator.credentials || !navigator.credentials.get) {
+      return false;
+    }
+    try {
+      const challenge = new Uint8Array(32);
+      crypto.getRandomValues(challenge);
+      const assertion = await navigator.credentials.get({
+        publicKey: {
+          challenge,
+          userVerification: 'preferred',
+          timeout: 60000
+        }
+      });
+      return Boolean(assertion);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function bindOnboardingEvents() {
+    const welcomeEl = document.getElementById('startup-welcome');
+    const wizardEl = document.getElementById('onboarding-wizard');
+    const getStartedBtn = document.getElementById('welcome-get-started');
 
     if (getStartedBtn) {
       getStartedBtn.addEventListener('click', () => {
-        welcomeEl.classList.add('fade-out');
-        setTimeout(() => {
-          welcomeEl.classList.add('hidden');
-        }, 300);
+        const savedSettings = global.BirrFlexStore.getState().settings;
+        obState = {
+          name: savedSettings.profileName || '',
+          workspace: '',
+          credId: '',
+          pin: '',
+          biometricEnabled: false
+        };
+        const nameInp = document.getElementById('ob-name-input');
+        if (nameInp) nameInp.value = obState.name;
+        document.querySelectorAll('.ob-ws-card').forEach((c) => c.classList.remove('selected'));
+        const contBtn = document.getElementById('ob-step2-continue');
+        if (contBtn) contBtn.disabled = true;
+
+        showOnboardingStep(1);
+        if (wizardEl) wizardEl.classList.remove('hidden');
+        fadeOutEl(welcomeEl);
+        refreshIcons();
       });
     }
+
+    // Step 1: Name -> Next
+    const step1Next = document.getElementById('ob-step1-next');
+    if (step1Next) {
+      step1Next.addEventListener('click', () => {
+        const inp = document.getElementById('ob-name-input');
+        const err = document.getElementById('ob-name-error');
+        const val = inp ? inp.value.trim() : '';
+        if (!val) {
+          if (err) err.classList.remove('hidden');
+          if (inp) inp.focus();
+          return;
+        }
+        if (err) err.classList.add('hidden');
+        obState.name = val;
+        showOnboardingStep(2);
+      });
+    }
+
+    // Step 2: Workspace cards -> Continue
+    document.querySelectorAll('.ob-ws-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        document.querySelectorAll('.ob-ws-card').forEach((c) => c.classList.remove('selected'));
+        card.classList.add('selected');
+        obState.workspace = card.dataset.obWorkspace;
+        const contBtn = document.getElementById('ob-step2-continue');
+        if (contBtn) contBtn.disabled = false;
+      });
+    });
+
+    const step2Cont = document.getElementById('ob-step2-continue');
+    if (step2Cont) {
+      step2Cont.addEventListener('click', () => {
+        if (!obState.workspace) return;
+        showOnboardingStep(3);
+      });
+    }
+
+    // Step 3: Skip
+    const skipBtn = document.getElementById('ob-skip-btn');
+    if (skipBtn) {
+      skipBtn.addEventListener('click', () => {
+        obState.biometricEnabled = false;
+        completeOnboarding();
+      });
+    }
+
+    // Sub-State 3A -> Back / Next
+    const secBack = document.getElementById('ob-sec-back');
+    if (secBack) secBack.addEventListener('click', () => showOnboardingStep(2));
+
+    const secNext = document.getElementById('ob-sec-next');
+    if (secNext) {
+      secNext.addEventListener('click', () => {
+        const pinBox = document.getElementById('ob-pin-fallback-box');
+        if (pinBox) pinBox.classList.add('hidden');
+        showSecuritySubstate('3b');
+      });
+    }
+
+    // Sub-State 3B -> WebAuthn Scan or PIN Fallback
+    const scanTrigger = document.getElementById('ob-scan-trigger');
+    if (scanTrigger) {
+      scanTrigger.addEventListener('click', async () => {
+        const res = await tryWebAuthnRegister();
+        if (res.ok) {
+          obState.credId = res.credId;
+          obState.biometricEnabled = true;
+          if (navigator.vibrate) navigator.vibrate(80);
+          document.getElementById('ob-sec-success-title').textContent = 'Fingerprint Scanned Successfully';
+          showSecuritySubstate('3c');
+        } else {
+          // Graceful 4-digit PIN fallback when WebAuthn sensor is unavailable
+          const pinBox = document.getElementById('ob-pin-fallback-box');
+          if (pinBox) pinBox.classList.remove('hidden');
+          const pinInp = document.getElementById('ob-pin-input');
+          if (pinInp) pinInp.focus();
+        }
+      });
+    }
+
+    const pinSaveBtn = document.getElementById('ob-pin-save-btn');
+    if (pinSaveBtn) {
+      pinSaveBtn.addEventListener('click', () => {
+        const pinInp = document.getElementById('ob-pin-input');
+        const pin = pinInp ? pinInp.value.trim() : '';
+        if (!/^\d{4}$/.test(pin)) {
+          toast('Please enter a 4-digit numeric PIN.', true);
+          return;
+        }
+        obState.pin = pin;
+        obState.biometricEnabled = true;
+        if (navigator.vibrate) navigator.vibrate(80);
+        document.getElementById('ob-sec-success-title').textContent = 'Security Lock Configured';
+        showSecuritySubstate('3c');
+      });
+    }
+
+    // Sub-State 3C -> Finish
+    const secFinish = document.getElementById('ob-sec-finish');
+    if (secFinish) {
+      secFinish.addEventListener('click', () => {
+        obState.biometricEnabled = true;
+        completeOnboarding();
+      });
+    }
+
+    // Returning User Biometric / PIN Unlock
+    const unlockFpBtn = document.getElementById('unlock-fp-btn');
+    if (unlockFpBtn) {
+      unlockFpBtn.addEventListener('click', async () => {
+        const ok = await tryWebAuthnVerify();
+        if (ok) {
+          if (navigator.vibrate) navigator.vibrate(60);
+          fadeOutEl(document.getElementById('biometric-unlock'));
+        } else {
+          const pinBox = document.getElementById('unlock-pin-box');
+          if (pinBox) pinBox.classList.remove('hidden');
+          toast('Use your 4-digit PIN to unlock.', true);
+        }
+      });
+    }
+
+    const unlockPinBtn = document.getElementById('unlock-pin-btn');
+    if (unlockPinBtn) {
+      unlockPinBtn.addEventListener('click', () => {
+        const inp = document.getElementById('unlock-pin-input');
+        const err = document.getElementById('unlock-pin-error');
+        const savedPin = global.BirrFlexStore.getState().settings.pinFallback;
+        if (inp && inp.value.trim() === savedPin) {
+          if (err) err.classList.add('hidden');
+          fadeOutEl(document.getElementById('biometric-unlock'));
+        } else {
+          if (err) err.classList.remove('hidden');
+        }
+      });
+    }
+  }
+
+  function initStartupSequence() {
+    bindOnboardingEvents();
+    const splashEl = document.getElementById('startup-splash');
+    const welcomeEl = document.getElementById('startup-welcome');
+    const unlockEl = document.getElementById('biometric-unlock');
+
+    if (!splashEl) return;
+
+    // Hold Stage 1 Splash for 3 seconds (3000ms), then route based on onboarding & lock state
+    setTimeout(() => {
+      const isOnboarded = localStorage.getItem('birrflex_onboarded') === 'true';
+      const settings = global.BirrFlexStore.getState().settings;
+
+      if (!isOnboarded) {
+        if (welcomeEl) welcomeEl.classList.remove('hidden');
+      } else if (settings && settings.biometricEnabled) {
+        if (unlockEl) {
+          const greet = document.getElementById('unlock-greeting');
+          if (greet && settings.profileName) {
+            greet.textContent = `Welcome back, ${settings.profileName}`;
+          }
+          if (!settings.biometricCredId && settings.pinFallback) {
+            const pinBox = document.getElementById('unlock-pin-box');
+            if (pinBox) pinBox.classList.remove('hidden');
+          }
+          unlockEl.classList.remove('hidden');
+          refreshIcons();
+        }
+      }
+
+      fadeOutEl(splashEl);
+    }, 3000);
   }
 
   global.BirrFlexApp = {

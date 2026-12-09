@@ -1371,6 +1371,342 @@ textarea.form-control {
 .welcome-btn:active {
   transform: scale(0.98);
 }
+.welcome-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ==========================================================================
+   Stage 3: 3-Step Onboarding Wizard & Biometric Unlock
+   ========================================================================== */
+.onboarding-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9997;
+  min-height: 100dvh;
+  background-color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(20px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  transition: opacity 300ms ease;
+}
+[data-theme="dark"] .onboarding-overlay {
+  background-color: #09090B;
+}
+.onboarding-overlay.fade-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.onboarding-card {
+  width: 100%;
+  max-width: 420px;
+  min-height: min(600px, calc(100dvh - 48px));
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xl);
+  padding: 24px 20px;
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+}
+
+.onboarding-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  min-height: 32px;
+  margin-bottom: 20px;
+}
+
+.onboarding-dots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ob-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: #D4D4D8;
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+[data-theme="dark"] .ob-dot {
+  background: #3F3F46;
+}
+.ob-dot.active {
+  width: 24px;
+  background: #A3E635;
+}
+
+.ob-skip-link {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #84CC16;
+  padding: 6px 8px;
+  min-height: 36px;
+}
+[data-theme="dark"] .ob-skip-link {
+  color: #A3E635;
+}
+
+.ob-step,
+.ob-substate {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.ob-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.ob-icon-box {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  border: 2px solid #A3E635;
+  background: var(--accent-soft);
+  color: #65A30D;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+[data-theme="dark"] .ob-icon-box {
+  color: #A3E635;
+}
+.ob-icon-box svg {
+  width: 26px;
+  height: 26px;
+}
+.ob-icon-box.success {
+  background: #A3E635;
+  color: #09090B;
+}
+
+.ob-title {
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.ob-subtitle {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.ob-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ob-center-stack {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.ob-input {
+  border-radius: 12px;
+  min-height: 52px;
+}
+
+.ob-error {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.ob-workspace-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ob-ws-card {
+  width: 100%;
+  min-height: 68px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #84CC16;
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  font-weight: 700;
+  font-size: 1rem;
+  border: 2px solid transparent;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.12s, background-color 0.15s, box-shadow 0.15s;
+}
+.ob-ws-card:hover {
+  background: #65A30D;
+}
+.ob-ws-card.selected {
+  background: #65A30D;
+  border-color: #A3E635;
+  box-shadow: 0 0 0 4px rgba(163, 230, 53, 0.32);
+}
+
+.ob-ws-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgba(9, 9, 11, 0.22);
+  color: #09090B;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.ob-ws-icon svg {
+  width: 20px;
+  height: 20px;
+}
+.ob-ws-text {
+  flex: 1;
+  line-height: 1.3;
+}
+
+.ob-fp-circle {
+  width: 96px;
+  height: 96px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 2px solid #A3E635;
+  color: #65A30D;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+[data-theme="dark"] .ob-fp-circle {
+  color: #A3E635;
+}
+.ob-fp-circle svg {
+  width: 48px;
+  height: 48px;
+}
+.ob-fp-circle.success {
+  background: #A3E635;
+  color: #09090B;
+}
+
+.ob-tips {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+  background: var(--bg-muted);
+  padding: 14px;
+  border-radius: 12px;
+}
+.ob-tip-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+.ob-tip-item svg {
+  width: 18px;
+  height: 18px;
+  color: #84CC16;
+  flex-shrink: 0;
+}
+[data-theme="dark"] .ob-tip-item svg {
+  color: #A3E635;
+}
+
+.ob-scan-hint {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  max-width: 290px;
+  line-height: 1.5;
+}
+
+.ob-scanner-target {
+  width: 124px;
+  height: 124px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 2px dashed #A3E635;
+  color: #65A30D;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  transition: transform 0.12s, background-color 0.15s;
+}
+[data-theme="dark"] .ob-scanner-target {
+  color: #A3E635;
+}
+.ob-scanner-target:active {
+  transform: scale(0.95);
+  background: #A3E635;
+  color: #09090B;
+}
+.ob-scanner-target svg {
+  width: 44px;
+  height: 44px;
+}
+
+.ob-pin-fallback {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.ob-pin-row {
+  display: flex;
+  gap: 8px;
+}
+
+.ob-footer {
+  margin-top: 24px;
+}
+.ob-dual-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.ob-btn-charcoal {
+  width: 100%;
+  min-height: 52px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #52525B;
+  color: #A3E635;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.ob-btn-charcoal:hover {
+  background: #3F3F46;
+}
 
 /* ==========================================================================
    Print / Export Friendly Summary

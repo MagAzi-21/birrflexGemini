@@ -40,6 +40,10 @@
         activeWorkspace: prevSettings.activeWorkspace || 'contractor',
         lockedWorkspace: prevSettings.lockedWorkspace || null,
         dateStyle: prevSettings.dateStyle || 'en',
+        profileName: prevSettings.profileName || '',
+        biometricEnabled: Boolean(prevSettings.biometricEnabled),
+        biometricCredId: prevSettings.biometricCredId || '',
+        pinFallback: prevSettings.pinFallback || '',
         mode: 'empty'
       },
       contractor: {
@@ -81,6 +85,10 @@
         activeWorkspace: prevSettings.activeWorkspace || 'contractor',
         lockedWorkspace: prevSettings.lockedWorkspace || null,
         dateStyle: prevSettings.dateStyle || 'en',
+        profileName: prevSettings.profileName || '',
+        biometricEnabled: Boolean(prevSettings.biometricEnabled),
+        biometricCredId: prevSettings.biometricCredId || '',
+        pinFallback: prevSettings.pinFallback || '',
         mode: 'demo'
       },
       contractor: {
@@ -437,6 +445,26 @@
 
   function setDateStyle(style) {
     state.settings.dateStyle = style === 'am' ? 'am' : 'en';
+    save();
+  }
+
+  function updateProfileSettings(updates) {
+    if (!state.settings) state.settings = {};
+    if (updates.profileName !== undefined) {
+      state.settings.profileName = String(updates.profileName || '').trim();
+    }
+    if (updates.biometricEnabled !== undefined) {
+      state.settings.biometricEnabled = Boolean(updates.biometricEnabled);
+    }
+    if (updates.biometricCredId !== undefined) {
+      state.settings.biometricCredId = String(updates.biometricCredId || '');
+    }
+    if (updates.pinFallback !== undefined) {
+      state.settings.pinFallback = String(updates.pinFallback || '');
+    }
+    if (updates.activeWorkspace) {
+      state.settings.activeWorkspace = updates.activeWorkspace;
+    }
     save();
   }
 
@@ -1267,6 +1295,7 @@
     getState,
     setTheme,
     setDateStyle,
+    updateProfileSettings,
     setActiveWorkspace,
     setLockedWorkspace,
     clearAllData,

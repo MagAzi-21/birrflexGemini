@@ -61,6 +61,8 @@
   function renderDashboard(container, store, app) {
     const summary = store.getContractorSummary();
     const state = store.getState();
+    const userName = state.settings && state.settings.profileName ? state.settings.profileName : '';
+    const greetingPrefix = userName ? `Welcome, ${esc(userName)} &bull; ` : '';
 
     const projectsHtml = state.contractor.projects.length === 0
       ? `
@@ -144,7 +146,7 @@
         <div class="page-title-row">
           <div>
             <h1 class="page-title">Contractor Dashboard</h1>
-            <p class="page-subtitle">Civil Engineering Cash Position vs. Project Profitability</p>
+            <p class="page-subtitle">${greetingPrefix}Civil Engineering Cash Position vs. Project Profitability</p>
           </div>
         </div>
         ${renderActionStrip(store, app)}

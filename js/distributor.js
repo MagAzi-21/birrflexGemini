@@ -60,6 +60,8 @@
   function renderDashboard(container, store, app) {
     const state = store.getState();
     const summary = store.getDistributorSummary();
+    const userName = state.settings && state.settings.profileName ? state.settings.profileName : '';
+    const greetingPrefix = userName ? `Welcome, ${esc(userName)} &bull; ` : '';
 
     const productsEmpty = state.distributor.products.length === 0;
     const pendingOrders = state.distributor.customerOrders.filter(
@@ -150,7 +152,7 @@
         <div class="page-title-row">
           <div>
             <h1 class="page-title">Distributor Dashboard</h1>
-            <p class="page-subtitle">Wholesale FMCG Cartons, Pending Deliveries &amp; Customer Credit</p>
+            <p class="page-subtitle">${greetingPrefix}Wholesale FMCG Cartons, Pending Deliveries &amp; Customer Credit</p>
           </div>
         </div>
         ${renderActionStrip(store)}
