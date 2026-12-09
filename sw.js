@@ -1,5 +1,5 @@
-const CACHE_NAME = 'birrflex-v13';
-const RUNTIME_CACHE = 'birrflex-runtime-v13';
+const CACHE_NAME = 'birrflex-v14';
+const RUNTIME_CACHE = 'birrflex-runtime-v14';
 
 const PRECACHE_ASSETS = [
   '/',
@@ -47,7 +47,23 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
 
-  // Cache-First strategy for both pre-cached local assets and external fonts/icons
+  // Network-First for HTML navigation so online launches always get latest UI, with offline fallback
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          if (response && response.ok) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', clone));
+          }
+          return response;
+        })
+        .catch(() => caches.match('/index.html'))
+    );
+    return;
+  }
+
+  // Cache-First strategy for pre-cached local assets and external fonts/icons
   event.respondWith(
     caches.match(event.request, { ignoreSearch: url.origin === self.location.origin }).then((cached) => {
       if (cached) {
