@@ -291,18 +291,14 @@
 
         <section class="card">
           <div class="card-header">
-            <h2 class="card-title"><i data-lucide="database"></i> Onboarding &amp; Real Books Mode</h2>
+            <h2 class="card-title"><i data-lucide="database"></i> Data Reset</h2>
           </div>
           <div class="form-stack">
-            <p class="record-sub">Current dataset: <span class="badge ${isDemo ? 'badge-warning' : 'badge-accent'}">${isDemo ? 'Sample Demo Data' : 'Real Business Books'}</span></p>
+            <p class="record-sub">Reset all financial and inventory records back to zero if you want a fresh start.</p>
             <div class="action-strip">
               <button type="button" class="btn btn-danger" id="btn-clear-real-books">
                 <i data-lucide="eraser"></i>
-                <span>Clear All Data (Start Real Books)</span>
-              </button>
-              <button type="button" class="btn btn-secondary" id="btn-load-demo">
-                <i data-lucide="sparkles"></i>
-                <span>Load Sample Demo Data</span>
+                <span>Reset All Data</span>
               </button>
             </div>
           </div>
@@ -428,37 +424,19 @@
     });
 
     container.querySelector('#btn-clear-real-books').addEventListener('click', () => {
-      openModal('Clear All Data (Start Real Books)', `
+      openModal('Reset All Data', `
         <div class="form-stack">
           <div class="callout callout-warning">
             <i data-lucide="alert-triangle"></i>
-            <span>This wipes all projects, transactions, products, POs, and orders so you can start clean real-world books. Consider exporting a JSON backup first.</span>
+            <span>This wipes all projects, transactions, products, POs, and orders back to 0 ETB. Consider exporting a JSON backup first.</span>
           </div>
-          <button type="button" class="btn btn-danger btn-block" id="confirm-clear-all">Yes, Wipe to Zero &amp; Start Real Books</button>
+          <button type="button" class="btn btn-danger btn-block" id="confirm-clear-all">Yes, Reset All Data to Zero</button>
         </div>
       `);
       document.getElementById('confirm-clear-all').addEventListener('click', () => {
         store.clearAllData();
         closeModal();
-        toast('All data cleared. Ready for real business records.');
-        render();
-      });
-    });
-
-    container.querySelector('#btn-load-demo').addEventListener('click', () => {
-      openModal('Load Sample Demo Data', `
-        <div class="form-stack">
-          <div class="callout callout-warning">
-            <i data-lucide="alert-triangle"></i>
-            <span>This replaces current local records with Ethiopian sample demo data for both Contractor and Distributor workspaces.</span>
-          </div>
-          <button type="button" class="btn btn-primary btn-block" id="confirm-load-demo">Load Sample Demo Data</button>
-        </div>
-      `);
-      document.getElementById('confirm-load-demo').addEventListener('click', () => {
-        store.loadDemoData();
-        closeModal();
-        toast('Sample demo data loaded.');
+        toast('All data reset to 0 ETB.');
         render();
       });
     });

@@ -509,16 +509,16 @@
       <form id="c-project-form" class="form-stack">
         <div class="form-group">
           <label class="form-label" for="p-name">Project Name</label>
-          <input id="p-name" class="form-control" type="text" required placeholder="e.g., Bole Commercial Annex G+2" />
+          <input id="p-name" class="form-control" type="text" required placeholder="Enter project name" />
         </div>
         <div class="form-row">
           <div class="form-group">
             <label class="form-label" for="p-client">Client Name</label>
-            <input id="p-client" class="form-control" type="text" required placeholder="e.g., Selamawit Trading PLC" />
+            <input id="p-client" class="form-control" type="text" required placeholder="Enter client name" />
           </div>
           <div class="form-group">
             <label class="form-label" for="p-location">Site Location</label>
-            <input id="p-location" class="form-control" type="text" placeholder="e.g., Addis Ababa" />
+            <input id="p-location" class="form-control" type="text" placeholder="Enter site location" />
           </div>
         </div>
         <div class="form-group">
@@ -583,11 +583,11 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="i-ref">Bank / Receipt Ref</label>
-          <input id="i-ref" class="form-control" type="text" placeholder="e.g., CBE-FT-91455" />
+          <input id="i-ref" class="form-control" type="text" placeholder="Bank or receipt reference" />
         </div>
         <div class="form-group">
           <label class="form-label" for="i-note">Milestone / Note</label>
-          <input id="i-note" class="form-control" type="text" placeholder="e.g., 2nd stage slab milestone" />
+          <input id="i-note" class="form-control" type="text" placeholder="Payment milestone or note" />
         </div>
         <button type="submit" class="btn btn-primary btn-block">Save Client Installment</button>
       </form>
@@ -651,7 +651,7 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="e-desc">Description</label>
-          <input id="e-desc" class="form-control" type="text" required placeholder="e.g., 200 bags Dangote cement + rebar" />
+          <input id="e-desc" class="form-control" type="text" required placeholder="Enter expense description" />
         </div>
         <button type="submit" class="btn btn-primary btn-block">Save Project Expense</button>
       </form>
@@ -717,7 +717,7 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="pf-note">Note / Reason</label>
-          <input id="pf-note" class="form-control" type="text" required placeholder="e.g., Personal savings bridge for payroll" />
+          <input id="pf-note" class="form-control" type="text" required placeholder="Enter reason or note" />
         </div>
         <button type="submit" class="btn btn-primary btn-block">Save Personal Flow</button>
       </form>
@@ -820,7 +820,7 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="void-reason">Reason for Voiding</label>
-          <input id="void-reason" class="form-control" type="text" required placeholder="e.g., Duplicate entry or wrong bank account" />
+          <input id="void-reason" class="form-control" type="text" required placeholder="Enter reason for voiding" />
         </div>
         <button type="submit" class="btn btn-danger btn-block">Confirm Void Entry</button>
       </form>

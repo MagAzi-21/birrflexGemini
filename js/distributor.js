@@ -170,10 +170,6 @@
                 <i data-lucide="package-plus"></i>
                 <span>Add First Product</span>
               </button>
-              <button type="button" class="btn btn-secondary" data-app-action="go-settings">
-                <i data-lucide="database"></i>
-                <span>Data &amp; Demo Options</span>
-              </button>
             </div>
           </div>
           `
@@ -590,12 +586,12 @@
       <form id="d-prod-form" class="form-stack">
         <div class="form-group">
           <label class="form-label" for="dp-name">Product Name (Carton / Box)</label>
-          <input id="dp-name" class="form-control" type="text" required placeholder="e.g., Sunflower Cooking Oil (4 x 5L Carton)" />
+          <input id="dp-name" class="form-control" type="text" required placeholder="Enter product name" />
         </div>
         <div class="form-row">
           <div class="form-group">
             <label class="form-label" for="dp-sku">SKU / Code</label>
-            <input id="dp-sku" class="form-control" type="text" placeholder="e.g., OIL-5L-CTN" />
+            <input id="dp-sku" class="form-control" type="text" placeholder="Enter SKU or code" />
           </div>
           <div class="form-group">
             <label class="form-label" for="dp-unit">Unit Label</label>
@@ -655,7 +651,7 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="po-factory">Factory / Supplier Name</label>
-          <input id="po-factory" class="form-control" type="text" required placeholder="e.g., Addis Modjo Edible Oil" />
+          <input id="po-factory" class="form-control" type="text" required placeholder="Enter supplier or factory name" />
         </div>
         <div class="form-group">
           <label class="form-label">Order Date (Ethiopian Calendar)</label>
@@ -670,7 +666,7 @@
         <div class="form-row">
           <div class="form-group">
             <label class="form-label" for="po-qty">Ordered Cartons</label>
-            <input id="po-qty" class="form-control" type="number" min="1" required placeholder="e.g., 50" />
+            <input id="po-qty" class="form-control" type="number" min="1" required placeholder="0" />
           </div>
           <div class="form-group">
             <label class="form-label" for="po-note">Note</label>
@@ -741,7 +737,7 @@
         ${rowsHtml}
         <div class="form-group">
           <label class="form-label" for="gr-note">Delivery / Truck Note</label>
-          <input id="gr-note" class="form-control" type="text" placeholder="e.g., Truck plate #3-48291" />
+          <input id="gr-note" class="form-control" type="text" placeholder="Delivery or vehicle note" />
         </div>
         <button type="submit" class="btn btn-primary btn-block">Confirm Goods Receipt</button>
       </form>
@@ -770,11 +766,11 @@
         <div class="form-row">
           <div class="form-group">
             <label class="form-label" for="o-cust">Customer Name</label>
-            <input id="o-cust" class="form-control" type="text" required placeholder="e.g., Merkato Mini-Market" />
+            <input id="o-cust" class="form-control" type="text" required placeholder="Enter customer name" />
           </div>
           <div class="form-group">
             <label class="form-label" for="o-phone">Phone (Optional)</label>
-            <input id="o-phone" class="form-control" type="tel" placeholder="0911-..." />
+            <input id="o-phone" class="form-control" type="tel" placeholder="Phone number" />
           </div>
         </div>
 
@@ -983,7 +979,7 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="cp-note">Reference / Note</label>
-          <input id="cp-note" class="form-control" type="text" placeholder="e.g., Telebirr TXN ID" />
+          <input id="cp-note" class="form-control" type="text" placeholder="Payment reference or note" />
         </div>
         <button type="submit" class="btn btn-primary btn-block">Save Customer Payment</button>
       </form>
@@ -1015,7 +1011,7 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="vo-reason">Void Reason</label>
-          <input id="vo-reason" class="form-control" type="text" required placeholder="e.g., Customer cancelled before dispatch" />
+          <input id="vo-reason" class="form-control" type="text" required placeholder="Enter reason for voiding" />
         </div>
         <button type="submit" class="btn btn-danger btn-block">Confirm Void Order</button>
       </form>
@@ -1040,7 +1036,7 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="vpo-reason">Void Reason</label>
-          <input id="vpo-reason" class="form-control" type="text" required placeholder="e.g., Supplier out of stock" />
+          <input id="vpo-reason" class="form-control" type="text" required placeholder="Enter reason for voiding" />
         </div>
         <button type="submit" class="btn btn-danger btn-block">Confirm Void PO</button>
       </form>
