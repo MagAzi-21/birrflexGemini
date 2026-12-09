@@ -25,11 +25,44 @@
   <!-- Styles -->
   <link rel="stylesheet" href="./css/styles.css" />
 
+  <!-- Apply saved theme before first paint for splash screen -->
+  <script>
+    try {
+      var saved = JSON.parse(localStorage.getItem('birrflex_state_v1'));
+      if (saved && saved.settings && saved.settings.theme === 'dark') {
+        document.documentElement.dataset.theme = 'dark';
+      }
+    } catch (e) {}
+  </script>
+
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest" defer></script>
 </head>
 
 <body>
+  <!-- Stage 1: 10-Second Branded Icon Splash Screen -->
+  <div id="startup-splash" class="startup-splash" aria-label="BirrFlex Loading">
+    <div class="splash-center">
+      <img src="./assets/favicon.png" alt="BirrFlex" class="splash-icon" />
+    </div>
+    <div class="splash-progress-track" aria-hidden="true">
+      <div class="splash-progress-bar"></div>
+    </div>
+  </div>
+
+  <!-- Stage 2: Welcome Screen -->
+  <div id="startup-welcome" class="startup-welcome hidden" aria-label="Welcome to BirrFlex">
+    <div class="welcome-spacer"></div>
+    <div class="welcome-center">
+      <img src="./assets/main-logo.png" alt="BirrFlex" class="welcome-logo logo-light" />
+      <img src="./assets/dark-mode-logo.png" alt="BirrFlex" class="welcome-logo logo-dark" />
+      <p class="welcome-subtitle">Project &amp; Business Finance Made Simple.</p>
+    </div>
+    <div class="welcome-bottom">
+      <button type="button" id="welcome-get-started" class="welcome-btn">Get Started</button>
+    </div>
+  </div>
+
   <div class="app-shell">
     <!-- Desktop Sidebar -->
     <aside class="sidebar" aria-label="Primary Navigation">

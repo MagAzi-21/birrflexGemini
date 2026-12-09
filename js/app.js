@@ -455,7 +455,34 @@
       navigator.serviceWorker.register('./sw.js').catch(() => null);
     }
 
+    initStartupSequence();
     render();
+  }
+
+  function initStartupSequence() {
+    const splashEl = document.getElementById('startup-splash');
+    const welcomeEl = document.getElementById('startup-welcome');
+    const getStartedBtn = document.getElementById('welcome-get-started');
+
+    if (!splashEl || !welcomeEl) return;
+
+    // Hold Stage 1 Splash for 3 seconds (3000ms), then cross-fade (300ms) into Stage 2 Welcome
+    setTimeout(() => {
+      welcomeEl.classList.remove('hidden');
+      splashEl.classList.add('fade-out');
+      setTimeout(() => {
+        splashEl.classList.add('hidden');
+      }, 300);
+    }, 3000);
+
+    if (getStartedBtn) {
+      getStartedBtn.addEventListener('click', () => {
+        welcomeEl.classList.add('fade-out');
+        setTimeout(() => {
+          welcomeEl.classList.add('hidden');
+        }, 300);
+      });
+    }
   }
 
   global.BirrFlexApp = {
