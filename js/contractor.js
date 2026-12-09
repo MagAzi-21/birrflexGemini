@@ -584,7 +584,7 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="p-contract">Contract Value (ETB)</label>
-          <input id="p-contract" class="form-control etb" type="number" step="0.01" min="0" required placeholder="0.00" />
+          <input id="p-contract" class="form-control etb" type="text" inputmode="decimal" required placeholder="0.00" />
         </div>
         <div class="form-group">
           <label class="form-label">Start Date (Ethiopian Calendar)</label>
@@ -629,7 +629,7 @@
         <div class="form-row">
           <div class="form-group">
             <label class="form-label" for="i-amount">Amount Received (ETB)</label>
-            <input id="i-amount" class="form-control etb" type="number" step="0.01" min="0.01" required placeholder="0.00" />
+            <input id="i-amount" class="form-control etb" type="text" inputmode="decimal" required placeholder="0.00" />
           </div>
           <div class="form-group">
             <label class="form-label" for="i-account">Deposit Account</label>
@@ -704,7 +704,7 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="e-amount">Amount (ETB)</label>
-          <input id="e-amount" class="form-control etb" type="number" step="0.01" min="0.01" required placeholder="0.00" />
+          <input id="e-amount" class="form-control etb" type="text" inputmode="decimal" required placeholder="0.00" />
         </div>
         <div class="form-group">
           <label class="form-label">Date (Ethiopian Calendar)</label>
@@ -763,7 +763,7 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="pf-amount">Amount (ETB)</label>
-          <input id="pf-amount" class="form-control etb" type="number" step="0.01" min="0.01" required placeholder="0.00" />
+          <input id="pf-amount" class="form-control etb" type="text" inputmode="decimal" required placeholder="0.00" />
         </div>
         <div class="form-group">
           <label class="form-label">Date (Ethiopian Calendar)</label>
@@ -855,7 +855,7 @@
       <form id="c-open-bal-form" class="form-stack">
         <div class="form-group">
           <label class="form-label" for="ob-val">Opening Balance (ETB)</label>
-          <input id="ob-val" class="form-control etb" type="number" step="0.01" value="${acc.openingBalance}" required />
+          <input id="ob-val" class="form-control etb" type="text" inputmode="decimal" value="${store.formatNumber(acc.openingBalance)}" required />
           <span class="form-hint">Set your starting real-world bank or cash balance before recording new transactions.</span>
         </div>
         <button type="submit" class="btn btn-primary btn-block">Update Opening Balance</button>

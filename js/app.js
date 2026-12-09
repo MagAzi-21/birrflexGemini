@@ -33,6 +33,57 @@
     }, 3400);
   }
 
+  function formatETBInputString(raw) {
+    const str = String(raw || '');
+    const isNeg = str.startsWith('-');
+    // Keep only digits and first dot
+    let cleaned = str.replace(/[^\d.]/g, '');
+    const dotIdx = cleaned.indexOf('.');
+    let intPart = dotIdx === -1 ? cleaned : cleaned.slice(0, dotIdx);
+    let decPart = dotIdx === -1 ? null : cleaned.slice(dotIdx + 1).replace(/\./g, '').slice(0, 2);
+
+    // Strip leading zeros unless value is "0" or "0.xx"
+    if (intPart.length > 1) {
+      intPart = intPart.replace(/^0+(?=\d)/, '');
+    }
+    const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    let out = (isNeg ? '-' : '') + formattedInt;
+    if (decPart !== null) {
+      out += '.' + decPart;
+    }
+    return out;
+  }
+
+  function attachETBFormatters(rootEl) {
+    if (!rootEl) return;
+    rootEl.querySelectorAll('input.etb').forEach((inp) => {
+      if (inp.value) {
+        inp.value = formatETBInputString(inp.value);
+      }
+      inp.addEventListener('input', () => {
+        const oldVal = inp.value;
+        const caret = inp.selectionStart || 0;
+        const nonCommasBefore = oldVal.slice(0, caret).replace(/,/g, '').length;
+        const nextVal = formatETBInputString(oldVal);
+        if (nextVal !== oldVal) {
+          inp.value = nextVal;
+          // Restore caret after the same number of non-comma characters
+          let seen = 0;
+          let nextPos = nextVal.length;
+          for (let i = 0; i < nextVal.length; i++) {
+            if (nextVal[i] !== ',') seen++;
+            if (seen >= nonCommasBefore) {
+              nextPos = i + (nonCommasBefore === 0 ? 0 : 1);
+              break;
+            }
+          }
+          if (nonCommasBefore === 0) nextPos = 0;
+          inp.setSelectionRange(nextPos, nextPos);
+        }
+      });
+    });
+  }
+
   function openModal(title, bodyHtml) {
     const backdrop = document.getElementById('modal-backdrop');
     const titleEl = document.getElementById('modal-title');
@@ -40,6 +91,7 @@
     titleEl.textContent = title;
     bodyEl.innerHTML = bodyHtml;
     backdrop.classList.remove('hidden');
+    attachETBFormatters(bodyEl);
     refreshIcons();
   }
 

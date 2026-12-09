@@ -605,11 +605,11 @@
         <div class="form-row">
           <div class="form-group">
             <label class="form-label" for="dp-cost">Cost Price (ETB)</label>
-            <input id="dp-cost" class="form-control etb" type="number" step="0.01" min="0" required placeholder="0.00" />
+            <input id="dp-cost" class="form-control etb" type="text" inputmode="decimal" required placeholder="0.00" />
           </div>
           <div class="form-group">
             <label class="form-label" for="dp-sell">Selling Price (ETB)</label>
-            <input id="dp-sell" class="form-control etb" type="number" step="0.01" min="0" required placeholder="0.00" />
+            <input id="dp-sell" class="form-control etb" type="text" inputmode="decimal" required placeholder="0.00" />
           </div>
         </div>
         <div class="form-row">
@@ -812,7 +812,7 @@
 
         <div class="form-group">
           <label class="form-label" for="o-paid">Amount Paid Now (ETB)</label>
-          <input id="o-paid" class="form-control etb" type="number" step="0.01" min="0" value="0" />
+          <input id="o-paid" class="form-control etb" type="text" inputmode="decimal" value="0" />
           <span class="form-hint">Leave 0 for full credit, or enter partial/full payment.</span>
         </div>
         <div class="form-group">
@@ -966,7 +966,7 @@
         <div class="form-row">
           <div class="form-group">
             <label class="form-label" for="cp-amt">Payment Amount (ETB)</label>
-            <input id="cp-amt" class="form-control etb" type="number" step="0.01" min="0.01" max="${outstanding}" value="${outstanding}" required />
+            <input id="cp-amt" class="form-control etb" type="text" inputmode="decimal" value="${store.formatNumber(outstanding)}" required />
           </div>
           <div class="form-group">
             <label class="form-label" for="cp-method">Method</label>

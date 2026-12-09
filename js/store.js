@@ -65,6 +65,13 @@
     return `${y}-${m}-${day}`;
   }
 
+  function parseAmount(val) {
+    if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+    const cleaned = String(val === null || val === undefined ? '' : val).replace(/,/g, '').trim();
+    const num = Number(cleaned);
+    return Number.isFinite(num) ? num : 0;
+  }
+
   function formatETB(amount) {
     const num = Number(amount) || 0;
     return (
@@ -707,7 +714,7 @@
       name: String(data.name || '').trim(),
       client: String(data.client || '').trim(),
       location: String(data.location || '').trim(),
-      contractValue: Math.max(0, Number(data.contractValue) || 0),
+      contractValue: Math.max(0, parseAmount(data.contractValue)),
       status: data.status || 'Active',
       startDate: data.startDate || todayISO(),
       createdAt: todayISO()
@@ -722,14 +729,14 @@
     const acc = state.contractor.accounts.find((a) => a.id === accountId);
     if (!acc) return { ok: false, error: 'Account not found.' };
     const oldVal = acc.openingBalance;
-    acc.openingBalance = Number(newBalance) || 0;
+    acc.openingBalance = parseAmount(newBalance);
     logAudit('contractor', 'UPDATE_OPENING_BALANCE', 'account', acc.id, `Updated ${acc.name} opening balance from ${formatETB(oldVal)} to ${formatETB(acc.openingBalance)}`);
     save();
     return { ok: true };
   }
 
   function addInstallment(data) {
-    const amount = Number(data.amount) || 0;
+    const amount = parseAmount(data.amount);
     if (amount <= 0) return { ok: false, error: 'Installment amount must be greater than zero.' };
     const item = {
       id: uid('inst'),
@@ -749,7 +756,7 @@
   }
 
   function addExpense(data) {
-    const amount = Number(data.amount) || 0;
+    const amount = parseAmount(data.amount);
     if (amount <= 0) return { ok: false, error: 'Expense amount must be greater than zero.' };
     const item = {
       id: uid('exp'),
@@ -769,7 +776,7 @@
   }
 
   function addPersonalFlow(data) {
-    const amount = Number(data.amount) || 0;
+    const amount = parseAmount(data.amount);
     if (amount <= 0) return { ok: false, error: 'Amount must be greater than zero.' };
     const type = data.type === 'withdrawal' ? 'withdrawal' : 'contribution';
     const item = {
@@ -899,8 +906,8 @@
       sku: String(data.sku || '').trim() || 'SKU-' + Math.floor(1000 + Math.random() * 9000),
       name: String(data.name || '').trim(),
       unitLabel: String(data.unitLabel || 'Carton').trim(),
-      costPrice: Math.max(0, Number(data.costPrice) || 0),
-      sellingPrice: Math.max(0, Number(data.sellingPrice) || 0),
+      costPrice: Math.max(0, parseAmount(data.costPrice)),
+      sellingPrice: Math.max(0, parseAmount(data.sellingPrice)),
       lowStockThreshold: Math.max(0, parseInt(data.lowStockThreshold, 10) || 10),
       availableCartons: Math.max(0, parseInt(data.availableCartons, 10) || 0),
       pendingIncomingCartons: 0
@@ -1058,7 +1065,7 @@
     }
 
     const orderTotal = cleanItems.reduce((s, i) => s + i.orderedCartons * i.unitPrice, 0);
-    const amountPaid = Math.min(orderTotal, Math.max(0, Number(data.amountPaid) || 0));
+    const amountPaid = Math.min(orderTotal, Math.max(0, parseAmount(data.amountPaid)));
 
     // Strict Rule: Deduct Available Stock ONLY if Immediate Delivery is confirmed
     if (deliverNow) {
@@ -1165,7 +1172,7 @@
     if (!order || order.status === 'void') return { ok: false, error: 'Order not found or voided.' };
 
     const outstanding = Math.max(0, (Number(order.orderTotal) || 0) - (Number(order.amountPaid) || 0));
-    const amount = Number(data.amount) || 0;
+    const amount = parseAmount(data.amount);
     if (amount <= 0) return { ok: false, error: 'Payment amount must be greater than zero.' };
     if (amount > outstanding + 0.01) {
       return { ok: false, error: `Payment exceeds outstanding balance of ${formatETB(outstanding)}.` };
@@ -1373,6 +1380,7 @@
   global.BirrFlexStore = {
     uid,
     todayISO,
+    parseAmount,
     formatETB,
     formatNumber,
     getState,
