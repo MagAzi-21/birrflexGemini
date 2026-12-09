@@ -1281,26 +1281,6 @@ textarea.form-control {
   70%      { transform: scale(1); }
 }
 
-.splash-progress-track {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: env(safe-area-inset-bottom, 0px);
-  height: 4px;
-  background: rgba(100, 116, 139, 0.2);
-  overflow: hidden;
-}
-.splash-progress-bar {
-  height: 100%;
-  width: 0%;
-  background: #A3E635;
-  animation: splashProgress 3s linear forwards;
-}
-@keyframes splashProgress {
-  from { width: 0%; }
-  to   { width: 100%; }
-}
-
 .startup-welcome {
   position: fixed;
   inset: 0;
