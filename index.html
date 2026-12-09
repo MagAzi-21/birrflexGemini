@@ -32,7 +32,7 @@
       if (saved && saved.settings && saved.settings.theme === 'dark') {
         document.documentElement.dataset.theme = 'dark';
       }
-    } catch (e) {}
+    } catch (e) { }
   </script>
 
   <!-- Lucide Icons -->
@@ -61,7 +61,8 @@
   </div>
 
   <!-- Stage 3: 3-Step Onboarding Wizard -->
-  <div id="onboarding-wizard" class="onboarding-overlay hidden" role="dialog" aria-modal="true" aria-label="BirrFlex Setup Wizard">
+  <div id="onboarding-wizard" class="onboarding-overlay hidden" role="dialog" aria-modal="true"
+    aria-label="BirrFlex Setup Wizard">
     <div class="onboarding-card">
       <div class="onboarding-top-row">
         <div class="onboarding-dots" aria-label="Setup Progress">
@@ -82,7 +83,8 @@
         <div class="ob-body">
           <div class="form-group">
             <label class="form-label" for="ob-name-input">Name</label>
-            <input id="ob-name-input" class="form-control ob-input" type="text" placeholder="Enter your full name" autocomplete="name" />
+            <input id="ob-name-input" class="form-control ob-input" type="text" placeholder="Enter your full name"
+              autocomplete="name" />
             <span id="ob-name-error" class="ob-error hidden">Please enter your name to continue.</span>
           </div>
         </div>
@@ -115,99 +117,71 @@
         </div>
       </section>
 
-      <!-- Step 3: Security (3 Sub-States) -->
+      <!-- Step 3: Security (3x3 Pattern Lock) -->
       <section id="ob-step-3" class="ob-step hidden">
-        <!-- Sub-State 3A: Prompt -->
+        <!-- Sub-State 3A: Draw Pattern -->
         <div id="ob-sec-3a" class="ob-substate">
           <div class="ob-header">
             <div class="ob-icon-box"><i data-lucide="lock"></i></div>
             <h1 class="ob-title">Security</h1>
-            <p class="ob-subtitle">Set a Fingerprint</p>
+            <p class="ob-subtitle">Draw an Unlock Pattern</p>
           </div>
           <div class="ob-body ob-center-stack">
-            <div class="ob-fp-circle">
-              <i data-lucide="fingerprint"></i>
-            </div>
-            <div class="ob-tips">
-              <div class="ob-tip-item">
-                <i data-lucide="sun"></i>
-                <span>Avoid the environment with strong light</span>
-              </div>
-              <div class="ob-tip-item">
-                <i data-lucide="smartphone"></i>
-                <span>Keep the screen clean &amp; tidy</span>
-              </div>
+            <p id="ob-pattern-msg" class="ob-scan-hint">Connect at least 4 dots</p>
+            <div id="ob-pattern-draw" class="pattern-pad-mount"></div>
+          </div>
+            <div class="ob-footer">
+              <button type="button" id="ob-sec-back" class="ob-btn-charcoal">Back</button>
             </div>
           </div>
-          <div class="ob-footer ob-dual-btns">
-            <button type="button" id="ob-sec-back" class="ob-btn-charcoal">Back</button>
-            <button type="button" id="ob-sec-next" class="welcome-btn">Next</button>
-          </div>
-        </div>
 
-        <!-- Sub-State 3B: Scanning -->
-        <div id="ob-sec-3b" class="ob-substate hidden">
-          <div class="ob-header">
-            <div class="ob-icon-box"><i data-lucide="lock"></i></div>
-            <h1 class="ob-title">Security</h1>
-            <p class="ob-subtitle">Place Your Finger</p>
+          <!-- Sub-State 3B: Confirm Pattern -->
+          <div id="ob-sec-3b" class="ob-substate hidden">
+            <div class="ob-header">
+              <div class="ob-icon-box"><i data-lucide="lock"></i></div>
+              <h1 class="ob-title">Security</h1>
+              <p class="ob-subtitle">Confirm Your Pattern</p>
+            </div>
+            <div class="ob-body ob-center-stack">
+              <p id="ob-pattern-confirm-msg" class="ob-scan-hint">Draw the same pattern again to confirm</p>
+              <div id="ob-pattern-confirm" class="pattern-pad-mount"></div>
+            </div>
+            <div class="ob-footer">
+              <button type="button" id="ob-pattern-reset" class="ob-btn-charcoal">Reset</button>
+            </div>
           </div>
-          <div class="ob-body ob-center-stack">
-            <p class="ob-scan-hint">Place your finger on the sensor and lift after you feel a vibration</p>
-            <button type="button" id="ob-scan-trigger" class="ob-scanner-target" aria-label="Tap to scan fingerprint">
-              <i data-lucide="fingerprint"></i>
-              <span>Tap to Scan</span>
-            </button>
-            <div id="ob-pin-fallback-box" class="ob-pin-fallback hidden">
-              <label class="form-label" for="ob-pin-input">Device biometric unavailable — Set 4-Digit PIN</label>
-              <div class="ob-pin-row">
-                <input id="ob-pin-input" class="form-control tabular" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" />
-                <button type="button" id="ob-pin-save-btn" class="btn btn-primary">Save PIN</button>
+
+          <!-- Sub-State 3C: Success -->
+          <div id="ob-sec-3c" class="ob-substate hidden">
+            <div class="ob-header">
+              <div class="ob-icon-box success"><i data-lucide="check-circle-2"></i></div>
+              <h1 class="ob-title">Pattern Lock Set Successfully</h1>
+            </div>
+            <div class="ob-body ob-center-stack">
+              <div class="ob-fp-circle success">
+                <i data-lucide="shield-check"></i>
               </div>
             </div>
-          </div>
-        </div>
-
-        <!-- Sub-State 3C: Success -->
-        <div id="ob-sec-3c" class="ob-substate hidden">
-          <div class="ob-header">
-            <div class="ob-icon-box success"><i data-lucide="check-circle-2"></i></div>
-            <h1 class="ob-title" id="ob-sec-success-title">Fingerprint Scanned Successfully</h1>
-          </div>
-          <div class="ob-body ob-center-stack">
-            <div class="ob-fp-circle success">
-              <i data-lucide="fingerprint"></i>
+            <div class="ob-footer">
+              <button type="button" id="ob-sec-finish" class="welcome-btn">Finish</button>
             </div>
           </div>
-          <div class="ob-footer">
-            <button type="button" id="ob-sec-finish" class="welcome-btn">Finish</button>
-          </div>
-        </div>
       </section>
     </div>
   </div>
 
-  <!-- Returning User Biometric / PIN Unlock Overlay -->
-  <div id="biometric-unlock" class="onboarding-overlay hidden" role="dialog" aria-modal="true" aria-label="Unlock BirrFlex">
+  <!-- Returning User Pattern Unlock Overlay -->
+  <div id="biometric-unlock" class="onboarding-overlay hidden" role="dialog" aria-modal="true"
+    aria-label="Unlock BirrFlex">
     <div class="onboarding-card">
       <div class="ob-header">
         <div class="ob-icon-box"><i data-lucide="lock"></i></div>
         <h1 class="ob-title">Unlock BirrFlex</h1>
-        <p class="ob-subtitle" id="unlock-greeting">Verify your identity to continue</p>
+        <p class="ob-subtitle" id="unlock-greeting">Draw your unlock pattern</p>
       </div>
       <div class="ob-body ob-center-stack">
-        <button type="button" id="unlock-fp-btn" class="ob-scanner-target" aria-label="Unlock with Fingerprint">
-          <i data-lucide="fingerprint"></i>
-          <span>Tap to Unlock</span>
-        </button>
-        <div id="unlock-pin-box" class="ob-pin-fallback hidden">
-          <label class="form-label" for="unlock-pin-input">Enter 4-Digit PIN</label>
-          <div class="ob-pin-row">
-            <input id="unlock-pin-input" class="form-control tabular" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" />
-            <button type="button" id="unlock-pin-btn" class="btn btn-primary">Unlock</button>
-          </div>
-          <span id="unlock-pin-error" class="ob-error hidden">Incorrect PIN. Try again.</span>
-        </div>
+        <p id="unlock-pattern-msg" class="ob-scan-hint">Connect your pattern to continue</p>
+        <div id="unlock-pattern-pad" class="pattern-pad-mount"></div>
       </div>
     </div>
   </div>

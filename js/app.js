@@ -137,7 +137,8 @@
     const isDemo = state.settings.mode === 'demo';
     const dateStyle = state.settings.dateStyle || 'en';
     const profileName = state.settings.profileName || '';
-    const biometricEnabled = Boolean(state.settings.biometricEnabled);
+    const security = store.getSecurity();
+    const patternEnabled = security.enabled;
     const ecSampleEn = global.EthioCal ? global.EthioCal.formatEC(store.todayISO(), { style: 'en' }) : 'Hidar 30, 2019 E.C.';
     const ecSampleAm = global.EthioCal ? global.EthioCal.formatEC(store.todayISO(), { style: 'am' }) : 'ሕዳር 30, 2019 ዓ.ም.';
 
@@ -190,12 +191,19 @@
             <div class="record-item">
               <div class="record-main">
                 <div class="record-info">
-                  <div class="record-title">Fingerprint / PIN Lock</div>
-                  <div class="record-sub">${biometricEnabled ? 'Enabled on app launch' : 'Disabled'}</div>
+                  <div class="record-title">3&times;3 Pattern Lock</div>
+                  <div class="record-sub">${patternEnabled ? 'Enabled on app launch' : 'Disabled'}</div>
                 </div>
-                <button type="button" class="btn btn-sm ${biometricEnabled ? 'btn-primary' : 'btn-secondary'}" id="s-toggle-lock-btn">
-                  ${biometricEnabled ? 'Disable Lock' : 'Enable Lock'}
-                </button>
+                <div class="record-actions">
+                  <button type="button" class="btn btn-sm btn-primary" id="s-pattern-set-btn">
+                    ${patternEnabled ? 'Change Pattern' : 'Enable Pattern Lock'}
+                  </button>
+                  ${
+                    patternEnabled
+                      ? `<button type="button" class="btn btn-sm btn-danger" id="s-pattern-disable-btn">Disable</button>`
+                      : ''
+                  }
+                </div>
               </div>
             </div>
             <button type="button" class="btn btn-ghost btn-sm" id="s-replay-onboarding-btn" style="align-self:flex-start;">
@@ -313,35 +321,18 @@
       render();
     });
 
-    container.querySelector('#s-toggle-lock-btn').addEventListener('click', () => {
-      const nextState = !state.settings.biometricEnabled;
-      if (nextState && !state.settings.biometricCredId && !state.settings.pinFallback) {
-        // Prompt user to set a quick 4-digit PIN or biometric via onboarding security step
-        openModal('Enable Security Lock', `
-          <form id="s-enable-pin-form" class="form-stack">
-            <div class="form-group">
-              <label class="form-label" for="s-new-pin">Set a 4-Digit Unlock PIN</label>
-              <input id="s-new-pin" class="form-control tabular" type="password" inputmode="numeric" pattern="\\d{4}" maxlength="4" required placeholder="4-digit PIN" />
-              <span class="form-hint">Used to unlock BirrFlex on app launch.</span>
-            </div>
-            <button type="submit" class="btn btn-primary btn-block">Enable Lock</button>
-          </form>
-        `);
-        document.getElementById('s-enable-pin-form').addEventListener('submit', (ev) => {
-          ev.preventDefault();
-          const pin = document.getElementById('s-new-pin').value.trim();
-          if (!/^\d{4}$/.test(pin)) return toast('Enter a valid 4-digit PIN.', true);
-          store.updateProfileSettings({ biometricEnabled: true, pinFallback: pin });
-          closeModal();
-          toast('Security lock enabled.');
-          render();
-        });
-        return;
-      }
-      store.updateProfileSettings({ biometricEnabled: nextState });
-      toast(nextState ? 'Security lock enabled.' : 'Security lock disabled.');
-      render();
+    container.querySelector('#s-pattern-set-btn').addEventListener('click', () => {
+      openPatternSetupModal();
     });
+
+    const disableBtn = container.querySelector('#s-pattern-disable-btn');
+    if (disableBtn) {
+      disableBtn.addEventListener('click', () => {
+        store.disablePatternLock();
+        toast('Pattern Lock disabled.');
+        render();
+      });
+    }
 
     container.querySelector('#s-replay-onboarding-btn').addEventListener('click', () => {
       localStorage.removeItem('birrflex_onboarded');
@@ -534,15 +525,197 @@
   }
 
   // =========================================================================
-  // Launch, First-Time Onboarding Wizard & Biometric/PIN Unlock
+  // 3x3 Pattern Grid Component, Onboarding Wizard & Unlock Screen
   // =========================================================================
   let obState = {
     name: '',
     workspace: '',
-    credId: '',
-    pin: '',
-    biometricEnabled: false
+    patternSeq: '',
+    patternEnabled: false
   };
+
+  function mountPatternGrid(containerEl, options) {
+    if (!containerEl) return null;
+    const opts = options || {};
+    const SIZE = 260;
+    const CELL = SIZE / 3;
+    const HIT_RADIUS = 29;
+
+    const centers = [];
+    for (let i = 0; i < 9; i++) {
+      const col = i % 3;
+      const row = Math.floor(i / 3);
+      centers.push({
+        id: i + 1,
+        x: (col + 0.5) * CELL,
+        y: (row + 0.5) * CELL
+      });
+    }
+
+    containerEl.innerHTML = `
+      <div class="pattern-pad">
+        <svg class="pattern-svg" viewBox="0 0 260 260" aria-hidden="true">
+          <polyline class="pattern-line pattern-poly" points=""></polyline>
+          <line class="pattern-line pattern-live" x1="0" y1="0" x2="0" y2="0" style="display:none;"></line>
+        </svg>
+        <div class="pattern-nodes">
+          ${centers
+            .map(
+              (c) => `
+              <div class="pattern-node" data-node="${c.id}">
+                <span class="pattern-dot"></span>
+              </div>
+            `
+            )
+            .join('')}
+        </div>
+      </div>
+    `;
+
+    const pad = containerEl.querySelector('.pattern-pad');
+    const poly = containerEl.querySelector('.pattern-poly');
+    const liveLine = containerEl.querySelector('.pattern-live');
+    const nodeEls = Array.from(containerEl.querySelectorAll('.pattern-node'));
+
+    let isDragging = false;
+    let visited = [];
+    let lockTimer = null;
+
+    function clearPad() {
+      if (lockTimer) {
+        clearTimeout(lockTimer);
+        lockTimer = null;
+      }
+      isDragging = false;
+      visited = [];
+      pad.classList.remove('is-error');
+      nodeEls.forEach((n) => n.classList.remove('active'));
+      poly.setAttribute('points', '');
+      liveLine.style.display = 'none';
+    }
+
+    function flashError() {
+      pad.classList.add('is-error');
+      liveLine.style.display = 'none';
+      if (lockTimer) clearTimeout(lockTimer);
+      lockTimer = setTimeout(() => {
+        clearPad();
+      }, 600);
+    }
+
+    function updatePoly() {
+      const pts = visited
+        .map((id) => {
+          const c = centers[id - 1];
+          return `${c.x.toFixed(1)},${c.y.toFixed(1)}`;
+        })
+        .join(' ');
+      poly.setAttribute('points', pts);
+    }
+
+    function getLocalXY(clientX, clientY) {
+      const rect = pad.getBoundingClientRect();
+      return {
+        x: ((clientX - rect.left) / rect.width) * SIZE,
+        y: ((clientY - rect.top) / rect.height) * SIZE
+      };
+    }
+
+    function checkHit(x, y) {
+      for (let i = 0; i < centers.length; i++) {
+        const c = centers[i];
+        if (visited.indexOf(c.id) !== -1) continue;
+        const dx = x - c.x;
+        const dy = y - c.y;
+        if (dx * dx + dy * dy <= HIT_RADIUS * HIT_RADIUS) {
+          visited.push(c.id);
+          nodeEls[c.id - 1].classList.add('active');
+          updatePoly();
+          if (navigator.vibrate) {
+            try { navigator.vibrate(25); } catch (e) {}
+          }
+          break;
+        }
+      }
+    }
+
+    function startDrag(clientX, clientY) {
+      clearPad();
+      isDragging = true;
+      const pos = getLocalXY(clientX, clientY);
+      checkHit(pos.x, pos.y);
+    }
+
+    function moveDrag(clientX, clientY) {
+      if (!isDragging) return;
+      const pos = getLocalXY(clientX, clientY);
+      checkHit(pos.x, pos.y);
+      if (visited.length > 0) {
+        const last = centers[visited[visited.length - 1] - 1];
+        liveLine.setAttribute('x1', last.x.toFixed(1));
+        liveLine.setAttribute('y1', last.y.toFixed(1));
+        liveLine.setAttribute('x2', pos.x.toFixed(1));
+        liveLine.setAttribute('y2', pos.y.toFixed(1));
+        liveLine.style.display = 'block';
+      }
+    }
+
+    function endDrag() {
+      if (!isDragging) return;
+      isDragging = false;
+      liveLine.style.display = 'none';
+      if (visited.length === 0) return;
+
+      if (visited.length < 4) {
+        flashError();
+        if (opts.onTooShort) opts.onTooShort();
+        return;
+      }
+
+      const seq = visited.join('-');
+      if (opts.onComplete) {
+        opts.onComplete(seq, { flashError, clear: clearPad });
+      }
+    }
+
+    // Touch events (passive: false prevents screen scrolling while dragging)
+    pad.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      if (e.touches.length > 0) {
+        startDrag(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+
+    pad.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      if (e.touches.length > 0) {
+        moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+
+    pad.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      endDrag();
+    }, { passive: false });
+
+    pad.addEventListener('touchcancel', endDrag);
+
+    // Mouse events
+    pad.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      startDrag(e.clientX, e.clientY);
+    });
+    const onWinMouseMove = (e) => {
+      if (isDragging) moveDrag(e.clientX, e.clientY);
+    };
+    const onWinMouseUp = () => {
+      if (isDragging) endDrag();
+    };
+    window.addEventListener('mousemove', onWinMouseMove);
+    window.addEventListener('mouseup', onWinMouseUp);
+
+    return { clear: clearPad, flashError };
+  }
 
   function fadeOutEl(el, cb) {
     if (!el) return;
@@ -552,6 +725,14 @@
       el.classList.remove('fade-out');
       if (cb) cb();
     }, 300);
+  }
+
+  function setHintMessage(el, text, mode) {
+    if (!el) return;
+    el.textContent = text;
+    el.classList.remove('is-error', 'is-success');
+    if (mode === 'error') el.classList.add('is-error');
+    else if (mode === 'success') el.classList.add('is-success');
   }
 
   function showOnboardingStep(stepNum) {
@@ -572,6 +753,41 @@
       const el = document.getElementById(`ob-sec-${s}`);
       if (el) el.classList.toggle('hidden', s !== sub);
     });
+    if (sub === '3a') {
+      obState.patternSeq = '';
+      setHintMessage(document.getElementById('ob-pattern-msg'), 'Connect at least 4 dots');
+      mountPatternGrid(document.getElementById('ob-pattern-draw'), {
+        onTooShort: () => {
+          setHintMessage(document.getElementById('ob-pattern-msg'), 'Connect at least 4 dots', 'error');
+        },
+        onComplete: (seq, padCtrl) => {
+          obState.patternSeq = seq;
+          padCtrl.clear();
+          showSecuritySubstate('3b');
+        }
+      });
+    } else if (sub === '3b') {
+      setHintMessage(document.getElementById('ob-pattern-confirm-msg'), 'Draw the same pattern again to confirm');
+      mountPatternGrid(document.getElementById('ob-pattern-confirm'), {
+        onTooShort: () => {
+          setHintMessage(document.getElementById('ob-pattern-confirm-msg'), 'Connect at least 4 dots', 'error');
+        },
+        onComplete: (seq, padCtrl) => {
+          if (seq === obState.patternSeq) {
+            global.BirrFlexStore.setPatternLock(seq);
+            obState.patternEnabled = true;
+            setHintMessage(document.getElementById('ob-pattern-confirm-msg'), 'Pattern matched!', 'success');
+            setTimeout(() => {
+              padCtrl.clear();
+              showSecuritySubstate('3c');
+            }, 250);
+          } else {
+            padCtrl.flashError();
+            setHintMessage(document.getElementById('ob-pattern-confirm-msg'), "Patterns didn't match — try again", 'error');
+          }
+        }
+      });
+    }
     refreshIcons();
   }
 
@@ -581,10 +797,11 @@
     store.updateProfileSettings({
       profileName: obState.name,
       activeWorkspace: chosenWs,
-      biometricEnabled: obState.biometricEnabled,
-      biometricCredId: obState.credId,
-      pinFallback: obState.pin
+      biometricEnabled: obState.patternEnabled
     });
+    if (!obState.patternEnabled) {
+      store.disablePatternLock();
+    }
     localStorage.setItem('birrflex_onboarded', 'true');
     currentView = 'dashboard';
     render();
@@ -599,62 +816,54 @@
     }
   }
 
-  async function tryWebAuthnRegister() {
-    if (!global.PublicKeyCredential || !navigator.credentials || !navigator.credentials.create) {
-      return { ok: false };
-    }
-    try {
-      const challenge = new Uint8Array(32);
-      crypto.getRandomValues(challenge);
-      const userId = new Uint8Array(16);
-      crypto.getRandomValues(userId);
-      const cred = await navigator.credentials.create({
-        publicKey: {
-          challenge,
-          rp: { name: 'BirrFlex' },
-          user: {
-            id: userId,
-            name: obState.name || 'birrflex-user',
-            displayName: obState.name || 'BirrFlex User'
-          },
-          pubKeyCredParams: [
-            { type: 'public-key', alg: -7 },
-            { type: 'public-key', alg: -257 }
-          ],
-          authenticatorSelection: {
-            authenticatorAttachment: 'platform',
-            userVerification: 'preferred'
-          },
-          timeout: 60000
-        }
-      });
-      if (cred && cred.id) {
-        return { ok: true, credId: cred.id };
-      }
-      return { ok: false };
-    } catch (e) {
-      return { ok: false };
-    }
-  }
+  function openPatternSetupModal() {
+    let firstSeq = '';
+    openModal('Set 3\u00d73 Unlock Pattern', `
+      <div class="form-stack" style="align-items:center; text-align:center;">
+        <p id="modal-pat-msg" class="ob-scan-hint">Draw an unlock pattern (connect at least 4 dots)</p>
+        <div id="modal-pat-mount" class="pattern-pad-mount"></div>
+        <button type="button" id="modal-pat-reset" class="btn btn-ghost btn-sm hidden">Reset &amp; Redraw</button>
+      </div>
+    `);
 
-  async function tryWebAuthnVerify() {
-    if (!global.PublicKeyCredential || !navigator.credentials || !navigator.credentials.get) {
-      return false;
-    }
-    try {
-      const challenge = new Uint8Array(32);
-      crypto.getRandomValues(challenge);
-      const assertion = await navigator.credentials.get({
-        publicKey: {
-          challenge,
-          userVerification: 'preferred',
-          timeout: 60000
+    const msgEl = document.getElementById('modal-pat-msg');
+    const mountEl = document.getElementById('modal-pat-mount');
+    const resetBtn = document.getElementById('modal-pat-reset');
+
+    function mountDraw() {
+      firstSeq = '';
+      resetBtn.classList.add('hidden');
+      setHintMessage(msgEl, 'Draw an unlock pattern (connect at least 4 dots)');
+      mountPatternGrid(mountEl, {
+        onTooShort: () => setHintMessage(msgEl, 'Connect at least 4 dots', 'error'),
+        onComplete: (seq) => {
+          firstSeq = seq;
+          mountConfirm();
         }
       });
-      return Boolean(assertion);
-    } catch (e) {
-      return false;
     }
+
+    function mountConfirm() {
+      resetBtn.classList.remove('hidden');
+      setHintMessage(msgEl, 'Draw the same pattern again to confirm');
+      mountPatternGrid(mountEl, {
+        onTooShort: () => setHintMessage(msgEl, 'Connect at least 4 dots', 'error'),
+        onComplete: (seq, padCtrl) => {
+          if (seq === firstSeq) {
+            global.BirrFlexStore.setPatternLock(seq);
+            closeModal();
+            toast('Pattern Lock updated.');
+            render();
+          } else {
+            padCtrl.flashError();
+            setHintMessage(msgEl, "Patterns didn't match — try again", 'error');
+          }
+        }
+      });
+    }
+
+    resetBtn.addEventListener('click', mountDraw);
+    mountDraw();
   }
 
   function bindOnboardingEvents() {
@@ -668,9 +877,8 @@
         obState = {
           name: savedSettings.profileName || '',
           workspace: '',
-          credId: '',
-          pin: '',
-          biometricEnabled: false
+          patternSeq: '',
+          patternEnabled: false
         };
         const nameInp = document.getElementById('ob-name-input');
         if (nameInp) nameInp.value = obState.name;
@@ -726,99 +934,25 @@
     const skipBtn = document.getElementById('ob-skip-btn');
     if (skipBtn) {
       skipBtn.addEventListener('click', () => {
-        obState.biometricEnabled = false;
+        obState.patternEnabled = false;
         completeOnboarding();
       });
     }
 
-    // Sub-State 3A -> Back / Next
+    // Sub-State 3A: Back -> Step 2
     const secBack = document.getElementById('ob-sec-back');
     if (secBack) secBack.addEventListener('click', () => showOnboardingStep(2));
 
-    const secNext = document.getElementById('ob-sec-next');
-    if (secNext) {
-      secNext.addEventListener('click', () => {
-        const pinBox = document.getElementById('ob-pin-fallback-box');
-        if (pinBox) pinBox.classList.add('hidden');
-        showSecuritySubstate('3b');
-      });
-    }
+    // Sub-State 3B: Reset -> Sub-State 3A
+    const patReset = document.getElementById('ob-pattern-reset');
+    if (patReset) patReset.addEventListener('click', () => showSecuritySubstate('3a'));
 
-    // Sub-State 3B -> WebAuthn Scan or PIN Fallback
-    const scanTrigger = document.getElementById('ob-scan-trigger');
-    if (scanTrigger) {
-      scanTrigger.addEventListener('click', async () => {
-        const res = await tryWebAuthnRegister();
-        if (res.ok) {
-          obState.credId = res.credId;
-          obState.biometricEnabled = true;
-          if (navigator.vibrate) navigator.vibrate(80);
-          document.getElementById('ob-sec-success-title').textContent = 'Fingerprint Scanned Successfully';
-          showSecuritySubstate('3c');
-        } else {
-          // Graceful 4-digit PIN fallback when WebAuthn sensor is unavailable
-          const pinBox = document.getElementById('ob-pin-fallback-box');
-          if (pinBox) pinBox.classList.remove('hidden');
-          const pinInp = document.getElementById('ob-pin-input');
-          if (pinInp) pinInp.focus();
-        }
-      });
-    }
-
-    const pinSaveBtn = document.getElementById('ob-pin-save-btn');
-    if (pinSaveBtn) {
-      pinSaveBtn.addEventListener('click', () => {
-        const pinInp = document.getElementById('ob-pin-input');
-        const pin = pinInp ? pinInp.value.trim() : '';
-        if (!/^\d{4}$/.test(pin)) {
-          toast('Please enter a 4-digit numeric PIN.', true);
-          return;
-        }
-        obState.pin = pin;
-        obState.biometricEnabled = true;
-        if (navigator.vibrate) navigator.vibrate(80);
-        document.getElementById('ob-sec-success-title').textContent = 'Security Lock Configured';
-        showSecuritySubstate('3c');
-      });
-    }
-
-    // Sub-State 3C -> Finish
+    // Sub-State 3C: Finish
     const secFinish = document.getElementById('ob-sec-finish');
     if (secFinish) {
       secFinish.addEventListener('click', () => {
-        obState.biometricEnabled = true;
+        obState.patternEnabled = true;
         completeOnboarding();
-      });
-    }
-
-    // Returning User Biometric / PIN Unlock
-    const unlockFpBtn = document.getElementById('unlock-fp-btn');
-    if (unlockFpBtn) {
-      unlockFpBtn.addEventListener('click', async () => {
-        const ok = await tryWebAuthnVerify();
-        if (ok) {
-          if (navigator.vibrate) navigator.vibrate(60);
-          fadeOutEl(document.getElementById('biometric-unlock'));
-        } else {
-          const pinBox = document.getElementById('unlock-pin-box');
-          if (pinBox) pinBox.classList.remove('hidden');
-          toast('Use your 4-digit PIN to unlock.', true);
-        }
-      });
-    }
-
-    const unlockPinBtn = document.getElementById('unlock-pin-btn');
-    if (unlockPinBtn) {
-      unlockPinBtn.addEventListener('click', () => {
-        const inp = document.getElementById('unlock-pin-input');
-        const err = document.getElementById('unlock-pin-error');
-        const savedPin = global.BirrFlexStore.getState().settings.pinFallback;
-        if (inp && inp.value.trim() === savedPin) {
-          if (err) err.classList.add('hidden');
-          fadeOutEl(document.getElementById('biometric-unlock'));
-        } else {
-          if (err) err.classList.remove('hidden');
-        }
       });
     }
   }
@@ -831,23 +965,37 @@
 
     if (!splashEl) return;
 
-    // Hold Stage 1 Splash for 3 seconds (3000ms), then route based on onboarding & lock state
+    // Hold Stage 1 Splash for 3 seconds (3000ms), then route based on onboarding & pattern lock
     setTimeout(() => {
       const isOnboarded = localStorage.getItem('birrflex_onboarded') === 'true';
-      const settings = global.BirrFlexStore.getState().settings;
+      const store = global.BirrFlexStore;
+      const settings = store.getState().settings;
+      const security = store.getSecurity();
 
       if (!isOnboarded) {
         if (welcomeEl) welcomeEl.classList.remove('hidden');
-      } else if (settings && settings.biometricEnabled) {
+      } else if (security.enabled) {
         if (unlockEl) {
           const greet = document.getElementById('unlock-greeting');
           if (greet && settings.profileName) {
             greet.textContent = `Welcome back, ${settings.profileName}`;
           }
-          if (!settings.biometricCredId && settings.pinFallback) {
-            const pinBox = document.getElementById('unlock-pin-box');
-            if (pinBox) pinBox.classList.remove('hidden');
-          }
+          const msgEl = document.getElementById('unlock-pattern-msg');
+          setHintMessage(msgEl, 'Draw your unlock pattern to continue');
+          mountPatternGrid(document.getElementById('unlock-pattern-pad'), {
+            onTooShort: () => {
+              setHintMessage(msgEl, 'Connect at least 4 dots', 'error');
+            },
+            onComplete: (seq, padCtrl) => {
+              if (store.verifyPatternLock(seq)) {
+                padCtrl.clear();
+                fadeOutEl(unlockEl);
+              } else {
+                padCtrl.flashError();
+                setHintMessage(msgEl, 'Incorrect pattern — try again', 'error');
+              }
+            }
+          });
           unlockEl.classList.remove('hidden');
           refreshIcons();
         }

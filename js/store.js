@@ -2,6 +2,55 @@
   'use strict';
 
   const STORAGE_KEY = 'birrflex_state_v1';
+  const SECURITY_KEY = 'birrflex_security';
+
+  function hashPattern(seq) {
+    const str = 'bf_pat_' + String(seq || '');
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return 'p_' + (h >>> 0).toString(36) + '_' + str.length;
+  }
+
+  function getSecurity() {
+    try {
+      const raw = localStorage.getItem(SECURITY_KEY);
+      if (!raw) return { enabled: false, hash: '' };
+      const parsed = JSON.parse(raw);
+      return {
+        enabled: Boolean(parsed && parsed.enabled && parsed.hash),
+        hash: (parsed && parsed.hash) || ''
+      };
+    } catch (e) {
+      return { enabled: false, hash: '' };
+    }
+  }
+
+  function setPatternLock(seq) {
+    const sec = { enabled: true, hash: hashPattern(seq) };
+    localStorage.setItem(SECURITY_KEY, JSON.stringify(sec));
+    if (state && state.settings) {
+      state.settings.biometricEnabled = true;
+      save();
+    }
+    return sec;
+  }
+
+  function verifyPatternLock(seq) {
+    const sec = getSecurity();
+    if (!sec.enabled || !sec.hash) return true;
+    return hashPattern(seq) === sec.hash;
+  }
+
+  function disablePatternLock() {
+    localStorage.setItem(SECURITY_KEY, JSON.stringify({ enabled: false, hash: '' }));
+    if (state && state.settings) {
+      state.settings.biometricEnabled = false;
+      save();
+    }
+  }
 
   function uid(prefix) {
     return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
@@ -1296,6 +1345,10 @@
     setTheme,
     setDateStyle,
     updateProfileSettings,
+    getSecurity,
+    setPatternLock,
+    verifyPatternLock,
+    disablePatternLock,
     setActiveWorkspace,
     setLockedWorkspace,
     clearAllData,
