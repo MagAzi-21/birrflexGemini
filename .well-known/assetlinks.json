@@ -2,7 +2,7 @@
       "relation": ["delegate_permission/common.handle_all_urls"],
       "target": {
         "namespace": "android_app",
-        "package_name": "app.vercel.birrflex_gemini.twa",
-        "sha256_cert_fingerprints": ["B8:A8:73:D4:F2:80:F6:90:45:03:38:43:04:0F:D2:2A:EA:2B:C0:D3:96:3B:D9:25:FF:D0:1A:0D:FF:B0:18:51"]
+        "package_name": "app.vercel.birrflex_beta.twa",
+        "sha256_cert_fingerprints": ["E8:81:46:D3:87:E8:2F:2F:98:80:81:1B:24:C1:36:E7:68:E5:6A:9A:A8:B2:5D:90:5A:CA:81:C4:A4:D3:9A:9B"]
       }
     }]
