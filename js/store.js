@@ -418,6 +418,7 @@
       date: data.date || todayISO(),
       reference: String(data.reference || '').trim(),
       note: String(data.note || '').trim(),
+      createdAt: new Date().toISOString(),
       status: 'active'
     };
     state.contractor.installments.unshift(item);
@@ -430,21 +431,39 @@
   function addExpense(data) {
     const amount = parseAmount(data.amount);
     if (amount <= 0) return { ok: false, error: 'Expense amount must be greater than zero.' };
+    const payee = String(data.payee || data.paidTo || '').trim();
+    const desc = String(data.description || '').trim();
     const item = {
       id: uid('exp'),
       projectId: data.projectId,
-      accountId: data.accountId,
-      category: data.category || 'Materials',
+      accountId: data.accountId || 'acc_cash',
+      category: data.category || 'Workers',
       amount,
       date: data.date || todayISO(),
-      description: String(data.description || '').trim(),
+      payee,
+      description: desc || payee,
+      createdAt: new Date().toISOString(),
       status: 'active'
     };
     state.contractor.expenses.unshift(item);
     const prj = state.contractor.projects.find((p) => p.id === data.projectId);
-    logAudit('contractor', 'RECORD_EXPENSE', 'expense', item.id, `Logged ${item.category} expense ${formatETB(amount)} on ${prj ? prj.name : 'Project'}`);
+    logAudit('contractor', 'RECORD_EXPENSE', 'expense', item.id, `Logged ${item.category} expense ${formatETB(amount)}${payee ? ' to ' + payee : ''} on ${prj ? prj.name : 'Project'}`);
     save();
     return { ok: true, item };
+  }
+
+  function getProjectPayees(projectId) {
+    const seen = new Set();
+    const out = [];
+    state.contractor.expenses.forEach((e) => {
+      if (projectId && e.projectId !== projectId) return;
+      const name = String(e.payee || e.description || '').trim();
+      if (name && !seen.has(name.toLowerCase())) {
+        seen.add(name.toLowerCase());
+        out.push(name);
+      }
+    });
+    return out;
   }
 
   function addPersonalFlow(data) {
@@ -459,6 +478,7 @@
       amount,
       date: data.date || todayISO(),
       note: String(data.note || '').trim(),
+      createdAt: new Date().toISOString(),
       status: 'active'
     };
     state.contractor.personalFlows.unshift(item);
@@ -1075,6 +1095,7 @@
     updateAccountOpeningBalance,
     addInstallment,
     addExpense,
+    getProjectPayees,
     addPersonalFlow,
     voidContractorEntry,
     // Distributor

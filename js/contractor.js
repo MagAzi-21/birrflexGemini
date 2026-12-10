@@ -37,26 +37,6 @@
     }
   }
 
-  function renderLedgerActionStrip(store) {
-    const hasProjects = store.getState().contractor.projects.length > 0;
-    return `
-      <div class="action-strip">
-        <button type="button" class="btn btn-primary" data-c-action="new-expense" ${!hasProjects ? 'disabled title="Create a project first"' : ''}>
-          <i data-lucide="minus-circle"></i>
-          <span>+ Project Expense</span>
-        </button>
-        <button type="button" class="btn btn-secondary" data-c-action="new-installment" ${!hasProjects ? 'disabled title="Create a project first"' : ''}>
-          <i data-lucide="plus-circle"></i>
-          <span>+ Client Installment</span>
-        </button>
-        <button type="button" class="btn btn-secondary" data-c-action="new-personal">
-          <i data-lucide="wallet"></i>
-          <span>+ Personal Flow</span>
-        </button>
-      </div>
-    `;
-  }
-
   function renderDashboard(container, store, app) {
     const summary = store.getContractorSummary();
     const state = store.getState();
@@ -321,17 +301,13 @@
   }
 
   let ledgerFilterType = 'all';
-  let ledgerFilterProject = 'all';
 
   function renderLedger(container, store, app) {
     const state = store.getState();
     const projects = state.contractor.projects;
     const accounts = state.contractor.accounts;
 
-    const projectName = (id) => {
-      const p = projects.find((x) => x.id === id);
-      return p ? p.name : 'General / Unassigned';
-    };
+    const getProject = (id) => projects.find((x) => x.id === id);
     const accountName = (id) => {
       const a = accounts.find((x) => x.id === id);
       return a ? a.name : 'Account';
@@ -339,36 +315,36 @@
 
     const entries = [];
     state.contractor.installments.forEach((i) => {
+      const prj = getProject(i.projectId);
       entries.push({
         collection: 'installments',
         kind: 'installment',
         id: i.id,
         date: i.date,
-        projectId: i.projectId,
-        title: `Client Installment — ${projectName(i.projectId)}`,
+        createdAt: i.createdAt || i.date,
+        personName: prj && prj.client ? prj.client : 'Client Payment',
+        projectName: prj ? prj.name : 'Project',
         sub: `${accountName(i.accountId)}${i.reference ? ' • Ref: ' + i.reference : ''}${i.note ? ' • ' + i.note : ''}`,
         amount: i.amount,
         sign: '+',
-        badge: 'Client Receipt',
-        badgeClass: 'badge-success',
         status: i.status,
         voidReason: i.voidReason
       });
     });
 
     state.contractor.expenses.forEach((e) => {
+      const prj = getProject(e.projectId);
       entries.push({
         collection: 'expenses',
         kind: 'expense',
         id: e.id,
         date: e.date,
-        projectId: e.projectId,
-        title: `${e.category} — ${projectName(e.projectId)}`,
-        sub: `${accountName(e.accountId)}${e.description ? ' • ' + e.description : ''}`,
+        createdAt: e.createdAt || e.date,
+        personName: e.payee || e.description || e.category,
+        projectName: prj ? prj.name : 'Project',
+        sub: `${e.category} • ${accountName(e.accountId)}`,
         amount: e.amount,
         sign: '-',
-        badge: e.category,
-        badgeClass: 'badge-neutral',
         status: e.status,
         voidReason: e.voidReason
       });
@@ -376,28 +352,33 @@
 
     state.contractor.personalFlows.forEach((pf) => {
       const isIn = pf.type === 'contribution';
+      const prj = pf.projectId ? getProject(pf.projectId) : null;
       entries.push({
         collection: 'personalFlows',
         kind: 'personal',
         id: pf.id,
         date: pf.date,
-        projectId: pf.projectId,
-        title: `${isIn ? 'Personal Contribution' : 'Personal Withdrawal'}${pf.projectId ? ' — ' + projectName(pf.projectId) : ''}`,
+        createdAt: pf.createdAt || pf.date,
+        personName: isIn ? 'Personal Contribution' : 'Personal Withdrawal',
+        projectName: prj ? prj.name : 'General Cash',
         sub: `${accountName(pf.accountId)}${pf.note ? ' • ' + pf.note : ''}`,
         amount: pf.amount,
         sign: isIn ? '+' : '-',
-        badge: isIn ? 'Personal In' : 'Personal Draw',
-        badgeClass: 'badge-info',
         status: pf.status,
         voidReason: pf.voidReason
       });
     });
 
-    entries.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    // Chronological feed: most recent to earliest
+    entries.sort((a, b) => {
+      const dateCmp = (b.date || '').localeCompare(a.date || '');
+      if (dateCmp !== 0) return dateCmp;
+      return (b.createdAt || '').localeCompare(a.createdAt || '');
+    });
 
     const filtered = entries.filter((e) => {
-      if (ledgerFilterType !== 'all' && e.kind !== ledgerFilterType) return false;
-      if (ledgerFilterProject !== 'all' && e.projectId !== ledgerFilterProject) return false;
+      if (ledgerFilterType === 'expense') return e.kind === 'expense';
+      if (ledgerFilterType === 'installment') return e.kind === 'installment';
       return true;
     });
 
@@ -405,8 +386,8 @@
       ? `
         <div class="empty-state">
           <div class="empty-state-icon"><i data-lucide="receipt"></i></div>
-          <h3>No Transactions Found</h3>
-          <p>Record an expense, client installment, or personal flow to see your ledger history.</p>
+          <h3>No Transactions Yet</h3>
+          <p>Open the Projects tab to log your first expense or client installment.</p>
         </div>
       `
       : filtered
@@ -416,7 +397,7 @@
               <div class="record-item ${isVoid ? 'is-void' : ''}">
                 <div class="record-main">
                   <div class="record-info">
-                    <div class="record-title">${esc(e.title)}</div>
+                    <div class="record-title">${esc(e.personName)}</div>
                     <div class="record-sub">${fmtDate(e.date)} &bull; ${esc(e.sub)}</div>
                     ${isVoid ? `<div class="record-sub" style="color:var(--danger);">VOIDED: ${esc(e.voidReason)}</div>` : ''}
                   </div>
@@ -426,7 +407,7 @@
                 </div>
                 <div class="record-footer">
                   <div class="record-actions">
-                    <span class="badge ${e.badgeClass}">${esc(e.badge)}</span>
+                    <span class="badge badge-neutral">${esc(e.projectName)}</span>
                     ${isVoid ? '<span class="badge badge-danger">VOID</span>' : ''}
                   </div>
                   ${
@@ -447,38 +428,27 @@
       <div class="page-header">
         <div class="page-title-row">
           <div>
-            <h1 class="page-title">Contractor Ledger</h1>
-            <p class="page-subtitle">All installments, project expenses, and personal flows (void-protected)</p>
+            <h1 class="page-title">Payments &amp; Expenses</h1>
+            <p class="page-subtitle">Most recent transactions across all projects</p>
           </div>
         </div>
-        ${renderLedgerActionStrip(store)}
       </div>
 
-      <div class="filter-bar">
-        <select id="c-filter-type" class="form-control" aria-label="Filter by entry type">
-          <option value="all" ${ledgerFilterType === 'all' ? 'selected' : ''}>All Entry Types</option>
-          <option value="installment" ${ledgerFilterType === 'installment' ? 'selected' : ''}>Client Installments</option>
-          <option value="expense" ${ledgerFilterType === 'expense' ? 'selected' : ''}>Project Expenses</option>
-          <option value="personal" ${ledgerFilterType === 'personal' ? 'selected' : ''}>Personal Flows</option>
-        </select>
-        <select id="c-filter-project" class="form-control" aria-label="Filter by project">
-          <option value="all">All Projects</option>
-          ${projects.map((p) => `<option value="${p.id}" ${ledgerFilterProject === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
-        </select>
+      <div class="filter-pills" role="tablist" aria-label="Filter transactions">
+        <button type="button" class="filter-pill ${ledgerFilterType === 'all' ? 'active' : ''}" data-ledger-pill="all">All</button>
+        <button type="button" class="filter-pill ${ledgerFilterType === 'expense' ? 'active' : ''}" data-ledger-pill="expense">Expenses</button>
+        <button type="button" class="filter-pill ${ledgerFilterType === 'installment' ? 'active' : ''}" data-ledger-pill="installment">Installments</button>
       </div>
 
       <div class="record-list">${listHtml}</div>
     `;
 
-    container.querySelector('#c-filter-type').addEventListener('change', (ev) => {
-      ledgerFilterType = ev.target.value;
-      renderLedger(container, store, app);
-      app.refreshIcons();
-    });
-    container.querySelector('#c-filter-project').addEventListener('change', (ev) => {
-      ledgerFilterProject = ev.target.value;
-      renderLedger(container, store, app);
-      app.refreshIcons();
+    container.querySelectorAll('[data-ledger-pill]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        ledgerFilterType = btn.dataset.ledgerPill;
+        renderLedger(container, store, app);
+        app.refreshIcons();
+      });
     });
 
     bindActions(container, store, app);
@@ -557,38 +527,44 @@
       return;
     }
 
-    app.openModal('Record Client Installment', `
+    const project = state.contractor.projects.find((p) => p.id === preProjectId) || state.contractor.projects[0];
+    const todayEC = global.EthioCal ? global.EthioCal.formatEC(store.todayISO()) : store.todayISO();
+    const defaultAccount = state.contractor.accounts.find((a) => a.id === 'acc_cbe') || state.contractor.accounts[0];
+
+    app.openModal(`+ Installment — ${project.name}`, `
       <form id="c-inst-form" class="form-stack">
-        <div class="form-group">
-          <label class="form-label" for="i-project">Project</label>
-          <select id="i-project" class="form-control" required>
-            ${state.contractor.projects.map((p) => `<option value="${p.id}" ${p.id === preProjectId ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
-          </select>
+        <input type="hidden" id="i-project" value="${project.id}" />
+        <div class="callout callout-accent">
+          <i data-lucide="user"></i>
+          <div>Client: <strong>${esc(project.client)}</strong> &bull; ${esc(todayEC)}</div>
         </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label" for="i-amount">Amount Received (ETB)</label>
-            <input id="i-amount" class="form-control etb" type="text" inputmode="decimal" required placeholder="0.00" />
+        <div class="form-group">
+          <label class="form-label" for="i-amount">Amount Received (ETB)</label>
+          <input id="i-amount" class="form-control etb etb-hero-input" type="text" inputmode="decimal" required placeholder="0.00" autofocus />
+        </div>
+        <details class="optional-details">
+          <summary>Optional: Account, Date &amp; Reference</summary>
+          <div class="form-stack" style="margin-top:10px;">
+            <div class="form-group">
+              <label class="form-label" for="i-account">Deposit Account</label>
+              <select id="i-account" class="form-control">
+                ${state.contractor.accounts.map((a) => `<option value="${a.id}" ${a.id === defaultAccount.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Receipt Date (Ethiopian Calendar)</label>
+              <div id="i-date-picker"></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="i-ref">Bank / Receipt Ref</label>
+              <input id="i-ref" class="form-control" type="text" placeholder="Bank or receipt reference" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="i-note">Milestone / Note</label>
+              <input id="i-note" class="form-control" type="text" placeholder="Payment milestone or note" />
+            </div>
           </div>
-          <div class="form-group">
-            <label class="form-label" for="i-account">Deposit Account</label>
-            <select id="i-account" class="form-control" required>
-              ${state.contractor.accounts.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}
-            </select>
-          </div>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Receipt Date (Ethiopian Calendar)</label>
-          <div id="i-date-picker"></div>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="i-ref">Bank / Receipt Ref</label>
-          <input id="i-ref" class="form-control" type="text" placeholder="Bank or receipt reference" />
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="i-note">Milestone / Note</label>
-          <input id="i-note" class="form-control" type="text" placeholder="Payment milestone or note" />
-        </div>
+        </details>
         <button type="submit" class="btn btn-primary btn-block">Save Client Installment</button>
       </form>
     `);
@@ -619,41 +595,50 @@
       return;
     }
 
-    app.openModal('Log Project Expense', `
+    const project = state.contractor.projects.find((p) => p.id === preProjectId) || state.contractor.projects[0];
+    const todayEC = global.EthioCal ? global.EthioCal.formatEC(store.todayISO()) : store.todayISO();
+    const defaultAccount = state.contractor.accounts.find((a) => a.id === 'acc_cash') || state.contractor.accounts[0];
+    const payees = store.getProjectPayees(project.id);
+
+    app.openModal(`+ Expense — ${project.name}`, `
       <form id="c-exp-form" class="form-stack">
+        <input type="hidden" id="e-project" value="${project.id}" />
+        <div class="record-sub">${esc(todayEC)} &bull; Default Account: ${esc(defaultAccount.name)}</div>
         <div class="form-group">
-          <label class="form-label" for="e-project">Project</label>
-          <select id="e-project" class="form-control" required>
-            ${state.contractor.projects.map((p) => `<option value="${p.id}" ${p.id === preProjectId ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
-          </select>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label" for="e-cat">Expense Category</label>
-            <select id="e-cat" class="form-control" required>
-              ${EXPENSE_CATEGORIES.map((c) => `<option value="${c}">${c}</option>`).join('')}
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="e-account">Paid From Account</label>
-            <select id="e-account" class="form-control" required>
-              ${state.contractor.accounts.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}
-            </select>
-          </div>
+          <label class="form-label" for="e-payee">Paid To (Person / Payee Name)</label>
+          <input id="e-payee" class="form-control" type="text" list="e-payee-list" required placeholder="Enter person or supplier name" autocomplete="off" autofocus />
+          <datalist id="e-payee-list">
+            ${payees.map((name) => `<option value="${esc(name)}"></option>`).join('')}
+          </datalist>
         </div>
         <div class="form-group">
           <label class="form-label" for="e-amount">Amount (ETB)</label>
-          <input id="e-amount" class="form-control etb" type="text" inputmode="decimal" required placeholder="0.00" />
+          <input id="e-amount" class="form-control etb etb-hero-input" type="text" inputmode="decimal" required placeholder="0.00" />
         </div>
-        <div class="form-group">
-          <label class="form-label">Date (Ethiopian Calendar)</label>
-          <div id="e-date-picker"></div>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="e-desc">Description</label>
-          <input id="e-desc" class="form-control" type="text" required placeholder="Enter expense description" />
-        </div>
-        <button type="submit" class="btn btn-primary btn-block">Save Project Expense</button>
+        <details class="optional-details">
+          <summary>Optional: Category, Account &amp; Date</summary>
+          <div class="form-stack" style="margin-top:10px;">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="e-cat">Expense Category</label>
+                <select id="e-cat" class="form-control">
+                  ${EXPENSE_CATEGORIES.map((c) => `<option value="${c}">${c}</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="e-account">Paid From Account</label>
+                <select id="e-account" class="form-control">
+                  ${state.contractor.accounts.map((a) => `<option value="${a.id}" ${a.id === defaultAccount.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Date (Ethiopian Calendar)</label>
+              <div id="e-date-picker"></div>
+            </div>
+          </div>
+        </details>
+        <button type="submit" class="btn btn-primary btn-block">Save Expense</button>
       </form>
     `);
 
@@ -667,11 +652,11 @@
         accountId: document.getElementById('e-account').value,
         amount: document.getElementById('e-amount').value,
         date: document.getElementById('e-date').value,
-        description: document.getElementById('e-desc').value
+        payee: document.getElementById('e-payee').value
       });
       if (!res.ok) return app.toast(res.error, true);
       app.closeModal();
-      app.toast('Project expense logged.');
+      app.toast('Expense logged.');
       app.render();
     });
   }
@@ -782,8 +767,20 @@
             </table>
           </div>
         </div>
+        <div class="record-actions">
+          <button type="button" class="btn btn-sm btn-primary" data-c-action="new-expense" data-project="${projectId}">
+            <i data-lucide="minus-circle"></i>
+            <span>+ Expense</span>
+          </button>
+          <button type="button" class="btn btn-sm btn-secondary" data-c-action="new-installment" data-project="${projectId}">
+            <i data-lucide="plus-circle"></i>
+            <span>+ Installment</span>
+          </button>
+        </div>
       </div>
     `);
+
+    bindActions(document.getElementById('modal-body'), store, app);
   }
 
   function openOpeningBalanceModal(store, app, accountId) {
