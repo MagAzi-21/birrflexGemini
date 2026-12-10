@@ -515,8 +515,13 @@
       }
     });
 
-    // Dynamic nav delegation (sidebar + bottom nav)
+    // Dynamic nav delegation (sidebar + bottom nav) & Ethiopian calendar pill
     document.addEventListener('click', (e) => {
+      const calTarget = e.target.closest('[data-open-ec-cal]');
+      if (calTarget && global.EthioCal) {
+        global.EthioCal.openCalendarModal(global.BirrFlexApp, store.todayISO());
+        return;
+      }
       const navTarget = e.target.closest('#sidebar-nav [data-nav-view], #bottom-nav [data-nav-view]');
       if (navTarget) {
         currentView = navTarget.dataset.navView;

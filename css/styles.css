@@ -2245,6 +2245,20 @@ textarea.form-control {
   border-top: 1px solid var(--border-color);
 }
 
+.ec-date-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: transform 0.1s, opacity 0.15s;
+}
+.ec-date-pill-btn:hover {
+  opacity: 0.9;
+}
+.ec-date-pill-btn:active {
+  transform: scale(0.97);
+}
+
 /* ==========================================================================
    Print / Export Friendly Summary
    ========================================================================== */

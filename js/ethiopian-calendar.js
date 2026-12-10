@@ -233,7 +233,7 @@
             <button type="button" class="ec-cal-arrow ec-cal-next" aria-label="Next Ethiopian Month">&#8250;</button>
           </div>
           <div class="ec-cal-weekdays">
-            <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+            <span>እሁድ</span><span>ሰኞ</span><span>ማክሰኞ</span><span>ዕሮብ</span><span>ሐሙስ</span><span>አርብ</span><span>ቅዳሜ</span>
           </div>
           <div class="ec-cal-days"></div>
           <div class="ec-cal-footer">
@@ -362,6 +362,132 @@
     syncSelectedDisplay();
   }
 
+  function openCalendarModal(app, initialISO) {
+    if (!app || typeof app.openModal !== 'function') return;
+    const today = todayEC();
+    const initialEC = initialISO ? toEthiopian(initialISO) : today;
+    const style = getDisplayStyle();
+    const minYear = Math.min(2015, initialEC.year - 2);
+    const maxYear = Math.max(2025, initialEC.year + 3);
+
+    let selectedYear = initialEC.year;
+    let selectedMonth = initialEC.month;
+    let selectedDay = initialEC.day;
+    let viewYear = initialEC.year;
+    let viewMonth = initialEC.month;
+
+    let yearOptions = '';
+    for (let y = minYear; y <= maxYear; y++) {
+      yearOptions += `<option value="${y}">${y} E.C.</option>`;
+    }
+
+    app.openModal('Ethiopian Calendar', `
+      <div class="ec-cal-modal-wrap">
+        <div class="ec-cal-nav">
+          <button type="button" class="ec-cal-arrow" id="ec-modal-prev" aria-label="Previous Ethiopian Month">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </button>
+          <div class="ec-cal-title-group">
+            <span class="ec-cal-month-label" id="ec-modal-month-lbl"></span>
+            <select class="ec-cal-year-sel" id="ec-modal-year-sel" aria-label="Ethiopian Year">${yearOptions}</select>
+          </div>
+          <button type="button" class="ec-cal-arrow" id="ec-modal-next" aria-label="Next Ethiopian Month">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </button>
+        </div>
+        <div class="ec-cal-weekdays">
+          <span>እሁድ</span><span>ሰኞ</span><span>ማክሰኞ</span><span>ዕሮብ</span><span>ሐሙስ</span><span>አርብ</span><span>ቅዳሜ</span>
+        </div>
+        <div class="ec-cal-days" id="ec-modal-days"></div>
+        <div class="ec-cal-footer">
+          <div class="form-hint" id="ec-modal-preview"></div>
+          <button type="button" class="btn btn-sm btn-primary" id="ec-modal-today">Today</button>
+        </div>
+      </div>
+    `);
+
+    const monthLbl = document.getElementById('ec-modal-month-lbl');
+    const yearSel = document.getElementById('ec-modal-year-sel');
+    const daysGrid = document.getElementById('ec-modal-days');
+    const previewEl = document.getElementById('ec-modal-preview');
+
+    function updatePreview() {
+      const iso = toGregorian(selectedYear, selectedMonth, selectedDay);
+      const ecLabel = formatEC(iso, { style });
+      const gLabel = formatGregorianShort(iso);
+      previewEl.textContent = `${ecLabel} (${gLabel})`;
+    }
+
+    function renderModalGrid() {
+      const mObj = MONTHS[viewMonth - 1] || MONTHS[0];
+      monthLbl.textContent = style === 'am' ? `${mObj.am} (${mObj.en})` : `${mObj.en} (${mObj.am})`;
+      yearSel.value = String(viewYear);
+
+      const maxDays = getDaysInECMonth(viewYear, viewMonth);
+      const firstISO = toGregorian(viewYear, viewMonth, 1);
+      const startWeekday = new Date(firstISO + 'T12:00:00').getDay();
+
+      let html = '';
+      for (let i = 0; i < startWeekday; i++) {
+        html += '<span class="ec-cal-empty"></span>';
+      }
+      for (let d = 1; d <= maxDays; d++) {
+        const isSel = d === selectedDay && viewMonth === selectedMonth && viewYear === selectedYear;
+        const isToday = d === today.day && viewMonth === today.month && viewYear === today.year;
+        const cls = 'ec-cal-day' + (isSel ? ' selected' : '') + (isToday ? ' today' : '');
+        html += `<button type="button" class="${cls}" data-ec-modal-day="${d}">${d}</button>`;
+      }
+      daysGrid.innerHTML = html;
+
+      daysGrid.querySelectorAll('[data-ec-modal-day]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedYear = viewYear;
+          selectedMonth = viewMonth;
+          selectedDay = parseInt(btn.dataset.ecModalDay, 10);
+          renderModalGrid();
+          updatePreview();
+        });
+      });
+    }
+
+    document.getElementById('ec-modal-prev').addEventListener('click', () => {
+      viewMonth -= 1;
+      if (viewMonth < 1) {
+        viewMonth = 13;
+        viewYear = Math.max(minYear, viewYear - 1);
+      }
+      renderModalGrid();
+    });
+
+    document.getElementById('ec-modal-next').addEventListener('click', () => {
+      viewMonth += 1;
+      if (viewMonth > 13) {
+        viewMonth = 1;
+        viewYear = Math.min(maxYear, viewYear + 1);
+      }
+      renderModalGrid();
+    });
+
+    yearSel.addEventListener('change', () => {
+      viewYear = parseInt(yearSel.value, 10);
+      renderModalGrid();
+    });
+
+    document.getElementById('ec-modal-today').addEventListener('click', () => {
+      const tNow = todayEC();
+      selectedYear = tNow.year;
+      selectedMonth = tNow.month;
+      selectedDay = tNow.day;
+      viewYear = tNow.year;
+      viewMonth = tNow.month;
+      renderModalGrid();
+      updatePreview();
+    });
+
+    updatePreview();
+    renderModalGrid();
+  }
+
   global.EthioCal = {
     MONTHS,
     isEthiopianLeapYear,
@@ -372,6 +498,7 @@
     formatEC,
     formatGregorianShort,
     isSameECMonth,
-    mountDatePicker
+    mountDatePicker,
+    openCalendarModal
   };
 })(window);
