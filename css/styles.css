@@ -2036,6 +2036,24 @@ textarea.form-control {
 .kebab-item.danger {
   color: var(--danger);
 }
+.project-card-clickable {
+  cursor: pointer;
+  transition: transform 0.1s, border-color 0.15s;
+}
+.project-card-clickable:hover {
+  border-color: var(--proj-accent, var(--accent-hover));
+}
+.project-card-clickable:active {
+  transform: scale(0.99);
+}
+
+.project-detail-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 .kebab-item.danger:hover {
   background: var(--danger-soft);
 }

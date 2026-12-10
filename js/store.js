@@ -105,8 +105,9 @@
       },
       contractor: {
         accounts: [
-          { id: 'acc_cbe', name: 'CBE Business', type: 'Bank', openingBalance: 0 },
-          { id: 'acc_awash', name: 'Awash Bank', type: 'Bank', openingBalance: 0 },
+          { id: 'acc_cbe', name: 'CBE', type: 'Bank', openingBalance: 0 },
+          { id: 'acc_abyssinia', name: 'Abyssinia Bank', type: 'Bank', openingBalance: 0 },
+          { id: 'acc_dashen', name: 'Dashen Bank', type: 'Bank', openingBalance: 0 },
           { id: 'acc_cash', name: 'Cash on Hand', type: 'Cash', openingBalance: 0 }
         ],
         projects: [],
@@ -143,6 +144,34 @@
       if (savedWs === 'contractor' || savedWs === 'distributor') {
         parsed.settings = parsed.settings || {};
         parsed.settings.activeWorkspace = savedWs;
+      }
+      // Cleanly migrate default financial accounts without wiping existing balances
+      if (Array.isArray(parsed.contractor.accounts)) {
+        const accs = parsed.contractor.accounts;
+        const cbe = accs.find((a) => a.id === 'acc_cbe');
+        if (cbe && cbe.name === 'CBE Business') cbe.name = 'CBE';
+
+        const awashIdx = accs.findIndex((a) => a.id === 'acc_awash');
+        if (awashIdx !== -1) {
+          const awash = accs[awashIdx];
+          const awashUsed =
+            Number(awash.openingBalance) !== 0 ||
+            (parsed.contractor.installments || []).some((i) => i.accountId === 'acc_awash') ||
+            (parsed.contractor.expenses || []).some((e) => e.accountId === 'acc_awash') ||
+            (parsed.contractor.personalFlows || []).some((pf) => pf.accountId === 'acc_awash');
+          if (!awashUsed) {
+            accs.splice(awashIdx, 1);
+          }
+        }
+        if (!accs.some((a) => a.id === 'acc_abyssinia')) {
+          accs.splice(1, 0, { id: 'acc_abyssinia', name: 'Abyssinia Bank', type: 'Bank', openingBalance: 0 });
+        }
+        if (!accs.some((a) => a.id === 'acc_dashen')) {
+          accs.splice(2, 0, { id: 'acc_dashen', name: 'Dashen Bank', type: 'Bank', openingBalance: 0 });
+        }
+        if (!accs.some((a) => a.id === 'acc_cash')) {
+          accs.push({ id: 'acc_cash', name: 'Cash on Hand', type: 'Cash', openingBalance: 0 });
+        }
       }
       return parsed;
     } catch (e) {

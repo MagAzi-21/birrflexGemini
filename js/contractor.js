@@ -39,15 +39,29 @@
     ];
   }
 
+  let selectedProjectId = null;
+  let detailFilterType = 'all';
+
   function render(view, container, app) {
     const store = global.BirrFlexStore;
     if (view === 'projects') {
+      if (selectedProjectId) {
+        const exists = store.getState().contractor.projects.some((p) => p.id === selectedProjectId);
+        if (exists) {
+          renderProjectDetail(container, store, app, selectedProjectId);
+          return;
+        }
+        selectedProjectId = null;
+      }
       renderProjects(container, store, app);
     } else if (view === 'ledger') {
+      selectedProjectId = null;
       renderLedger(container, store, app);
     } else if (view === 'accounts') {
+      selectedProjectId = null;
       renderAccounts(container, store, app);
     } else {
+      selectedProjectId = null;
       renderDashboard(container, store, app);
     }
   }
@@ -111,7 +125,7 @@
             <span class="kpi-icon"><i data-lucide="landmark"></i></span>
           </div>
           <div class="kpi-value etb">${store.formatETB(summary.totalCashPosition)}</div>
-          <div class="kpi-meta">Across CBE, Awash &amp; Cash on Hand</div>
+          <div class="kpi-meta">Across CBE, Abyssinia, Dashen &amp; Cash on Hand</div>
         </div>
 
         <div class="kpi-card">
@@ -259,7 +273,7 @@
             const pct = m.contractValue > 0 ? Math.min(100, Math.round((m.paymentsReceived / m.contractValue) * 100)) : 0;
             const colorKey = getProjectColorKey(p, idx);
             return `
-              <div class="record-item project-card project-accent-${colorKey}">
+              <div class="record-item project-card project-card-clickable project-accent-${colorKey}" data-open-project="${p.id}">
                 <div class="record-main">
                   <div class="record-info">
                     <div class="record-title">${esc(p.name)}</div>
@@ -322,7 +336,7 @@
         <div class="page-title-row">
           <div>
             <h1 class="page-title">Projects</h1>
-            <p class="page-subtitle">Contract value vs. collected installments &amp; site costs</p>
+            <p class="page-subtitle">Tap any project to view its ledger &amp; log expenses</p>
           </div>
           <button type="button" class="btn btn-primary" data-c-action="new-project">
             <i data-lucide="folder-plus"></i>
@@ -332,6 +346,240 @@
       </div>
       <div class="record-list">${listHtml}</div>
     `;
+
+    container.querySelectorAll('[data-open-project]').forEach((card) => {
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('.project-card-header-right') || e.target.closest('.record-actions')) {
+          return;
+        }
+        selectedProjectId = card.dataset.openProject;
+        detailFilterType = 'all';
+        renderProjectDetail(container, store, app, selectedProjectId);
+        app.refreshIcons();
+      });
+    });
+
+    bindActions(container, store, app);
+  }
+
+  function renderProjectDetail(container, store, app, projectId) {
+    const state = store.getState();
+    const projects = state.contractor.projects;
+    const idx = projects.findIndex((p) => p.id === projectId);
+    if (idx === -1) {
+      selectedProjectId = null;
+      renderProjects(container, store, app);
+      return;
+    }
+
+    const p = projects[idx];
+    const m = store.getProjectMetrics(projectId);
+    const colorKey = getProjectColorKey(p, idx);
+    const pct = m.contractValue > 0 ? Math.min(100, Math.round((m.paymentsReceived / m.contractValue) * 100)) : 0;
+    const accounts = state.contractor.accounts;
+    const accountName = (id) => {
+      const a = accounts.find((x) => x.id === id);
+      return a ? a.name : 'Account';
+    };
+
+    const entries = [];
+    state.contractor.installments
+      .filter((i) => i.projectId === projectId)
+      .forEach((i) => {
+        entries.push({
+          collection: 'installments',
+          kind: 'installment',
+          id: i.id,
+          date: i.date,
+          createdAt: i.createdAt || i.date,
+          personName: p.client || 'Client Payment',
+          sub: `${accountName(i.accountId)}${i.reference ? ' • Ref: ' + i.reference : ''}${i.note ? ' • ' + i.note : ''}`,
+          amount: i.amount,
+          sign: '+',
+          status: i.status,
+          voidReason: i.voidReason
+        });
+      });
+
+    state.contractor.expenses
+      .filter((e) => e.projectId === projectId)
+      .forEach((e) => {
+        entries.push({
+          collection: 'expenses',
+          kind: 'expense',
+          id: e.id,
+          date: e.date,
+          createdAt: e.createdAt || e.date,
+          personName: e.payee || e.description || e.category,
+          sub: `${e.category} • ${accountName(e.accountId)}`,
+          amount: e.amount,
+          sign: '-',
+          status: e.status,
+          voidReason: e.voidReason
+        });
+      });
+
+    entries.sort((a, b) => {
+      const dateCmp = (b.date || '').localeCompare(a.date || '');
+      if (dateCmp !== 0) return dateCmp;
+      return (b.createdAt || '').localeCompare(a.createdAt || '');
+    });
+
+    const filtered = entries.filter((e) => {
+      if (detailFilterType === 'expense') return e.kind === 'expense';
+      if (detailFilterType === 'installment') return e.kind === 'installment';
+      return true;
+    });
+
+    const ledgerHtml = filtered.length === 0
+      ? `
+        <div class="empty-state">
+          <div class="empty-state-icon"><i data-lucide="receipt"></i></div>
+          <h3>No Entries for This Project Yet</h3>
+          <p>Tap + Expense or + Installment above to record activity for ${esc(p.name)}.</p>
+        </div>
+      `
+      : filtered
+          .map((e) => {
+            const isVoid = e.status === 'void';
+            return `
+              <div class="record-item ${isVoid ? 'is-void' : ''}">
+                <div class="record-main">
+                  <div class="record-info">
+                    <div class="record-title">${esc(e.personName)}</div>
+                    <div class="record-sub">${fmtDate(e.date)} &bull; ${esc(e.sub)}</div>
+                    ${isVoid ? `<div class="record-sub" style="color:var(--danger);">VOIDED: ${esc(e.voidReason)}</div>` : ''}
+                  </div>
+                  <div class="record-amount etb ${e.sign === '+' ? 'positive' : 'negative'}">
+                    ${e.sign}${store.formatETB(e.amount)}
+                  </div>
+                </div>
+                <div class="record-footer">
+                  <div class="record-actions">
+                    <span class="badge ${e.kind === 'installment' ? 'badge-success' : 'badge-neutral'}">${e.kind === 'installment' ? 'Installment' : 'Expense'}</span>
+                    ${isVoid ? '<span class="badge badge-danger">VOID</span>' : ''}
+                  </div>
+                  ${
+                    !isVoid
+                      ? `<button type="button" class="btn btn-sm btn-danger" data-c-action="void-entry" data-collection="${e.collection}" data-id="${e.id}">
+                          <i data-lucide="ban"></i>
+                          <span>Void</span>
+                        </button>`
+                      : ''
+                  }
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+    container.innerHTML = `
+      <div class="page-header">
+        <div class="project-detail-top">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-back-projects">
+            <i data-lucide="arrow-left"></i>
+            <span>Projects</span>
+          </button>
+          <div class="project-card-header-right">
+            <span class="badge project-status-pill project-accent-${colorKey}">${esc(p.status)}</span>
+            <button type="button" class="kebab-btn" data-kebab-toggle="${p.id}" aria-label="Project options" title="Project options">
+              <i data-lucide="more-vertical"></i>
+            </button>
+            <div class="kebab-menu hidden" id="kebab-menu-${p.id}">
+              <button type="button" class="kebab-item" data-c-action="edit-project" data-id="${p.id}">
+                <i data-lucide="pencil"></i>
+                <span>Edit Project</span>
+              </button>
+              <button type="button" class="kebab-item" data-c-action="toggle-project-status" data-id="${p.id}">
+                <i data-lucide="check-circle-2"></i>
+                <span>${p.status === 'Completed' ? 'Reopen Project' : 'Mark Completed'}</span>
+              </button>
+              <button type="button" class="kebab-item danger" data-c-action="delete-project" data-id="${p.id}">
+                <i data-lucide="trash-2"></i>
+                <span>Delete Project</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="record-item project-card project-accent-${colorKey}">
+          <div class="record-info">
+            <h1 class="page-title" style="color:var(--proj-accent);">${esc(p.name)}</h1>
+            <p class="page-subtitle">Client: ${esc(p.client)}${p.location ? ' &bull; ' + esc(p.location) : ''}</p>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${pct}%"></div>
+          </div>
+          <div class="action-strip" style="margin-top:6px;">
+            <button type="button" class="btn btn-primary" data-c-action="new-expense" data-project="${p.id}">
+              <i data-lucide="minus-circle"></i>
+              <span>+ Expense</span>
+            </button>
+            <button type="button" class="btn btn-secondary" data-c-action="new-installment" data-project="${p.id}">
+              <i data-lucide="plus-circle"></i>
+              <span>+ Installment</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Contract Amount</span>
+            <span class="kpi-icon"><i data-lucide="file-text"></i></span>
+          </div>
+          <div class="kpi-value etb">${store.formatETB(m.contractValue)}</div>
+          <div class="kpi-meta">${pct}% collected</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Client Payments</span>
+            <span class="kpi-icon"><i data-lucide="arrow-down-left"></i></span>
+          </div>
+          <div class="kpi-value etb">${store.formatETB(m.paymentsReceived)}</div>
+          <div class="kpi-meta etb">Remaining: ${store.formatETB(m.remainingContractReceivable)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Project Expenses</span>
+            <span class="kpi-icon"><i data-lucide="hammer"></i></span>
+          </div>
+          <div class="kpi-value etb">${store.formatETB(m.projectExpenses)}</div>
+          <div class="kpi-meta">Site expenses recorded</div>
+        </div>
+        <div class="kpi-card highlight">
+          <div class="kpi-top">
+            <span class="kpi-label">Est. Project Profit</span>
+            <span class="kpi-icon"><i data-lucide="trending-up"></i></span>
+          </div>
+          <div class="kpi-value etb" style="color:${m.estimatedProfit >= 0 ? 'var(--success)' : 'var(--danger)'};">${store.formatETB(m.estimatedProfit)}</div>
+          <div class="kpi-meta">Payments minus Expenses</div>
+        </div>
+      </div>
+
+      <div class="filter-pills" role="tablist" aria-label="Filter project transactions">
+        <button type="button" class="filter-pill ${detailFilterType === 'all' ? 'active' : ''}" data-detail-pill="all">All</button>
+        <button type="button" class="filter-pill ${detailFilterType === 'expense' ? 'active' : ''}" data-detail-pill="expense">Expenses</button>
+        <button type="button" class="filter-pill ${detailFilterType === 'installment' ? 'active' : ''}" data-detail-pill="installment">Installments</button>
+      </div>
+
+      <div class="record-list">${ledgerHtml}</div>
+    `;
+
+    container.querySelector('#btn-back-projects').addEventListener('click', () => {
+      selectedProjectId = null;
+      renderProjects(container, store, app);
+      app.refreshIcons();
+    });
+
+    container.querySelectorAll('[data-detail-pill]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        detailFilterType = btn.dataset.detailPill;
+        renderProjectDetail(container, store, app, projectId);
+        app.refreshIcons();
+      });
+    });
 
     bindActions(container, store, app);
   }
