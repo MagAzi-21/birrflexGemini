@@ -2,6 +2,21 @@
   'use strict';
 
   const EXPENSE_CATEGORIES = ['Workers', 'Materials', 'Transport', 'Equipment', 'Other'];
+  const PROJECT_COLORS = [
+    { key: 'lime', label: 'Lime' },
+    { key: 'cobalt', label: 'Blueprint Cobalt' },
+    { key: 'amber', label: 'Ochre Amber' },
+    { key: 'emerald', label: 'Structural Emerald' },
+    { key: 'indigo', label: 'Technical Indigo' },
+    { key: 'coral', label: 'Terracotta Coral' }
+  ];
+
+  function getProjectColorKey(project, index) {
+    if (project && project.colorTheme && PROJECT_COLORS.some((c) => c.key === project.colorTheme)) {
+      return project.colorTheme;
+    }
+    return PROJECT_COLORS[index % PROJECT_COLORS.length].key;
+  }
 
   function esc(str) {
     return String(str || '')
@@ -56,12 +71,13 @@
         </div>
       `
       : activeProjects
-          .map((p) => {
+          .map((p, idx) => {
             const m = store.getProjectMetrics(p.id);
             const pct = m.contractValue > 0 ? Math.min(100, Math.round((m.paymentsReceived / m.contractValue) * 100)) : 0;
             const profitClass = m.estimatedProfit >= 0 ? 'positive' : 'negative';
+            const colorKey = getProjectColorKey(p, idx);
             return `
-              <button type="button" class="record-item project-overview-card" data-nav-view="projects">
+              <button type="button" class="record-item project-overview-card project-card project-accent-${colorKey}" data-nav-view="projects">
                 <div class="record-main">
                   <div class="record-info">
                     <div class="record-title">${esc(p.name)}</div>
@@ -238,17 +254,18 @@
         </div>
       `
       : projects
-          .map((p) => {
+          .map((p, idx) => {
             const m = store.getProjectMetrics(p.id);
             const pct = m.contractValue > 0 ? Math.min(100, Math.round((m.paymentsReceived / m.contractValue) * 100)) : 0;
+            const colorKey = getProjectColorKey(p, idx);
             return `
-              <div class="record-item">
+              <div class="record-item project-card project-accent-${colorKey}">
                 <div class="record-main">
                   <div class="record-info">
                     <div class="record-title">${esc(p.name)}</div>
                     <div class="record-sub">Client: ${esc(p.client)} &bull; ${esc(p.location)} &bull; Started ${fmtDate(p.startDate)}</div>
                   </div>
-                  <span class="badge ${p.status === 'Active' ? 'badge-accent' : 'badge-neutral'}">${esc(p.status)}</span>
+                  <span class="badge project-status-pill">${esc(p.status)}</span>
                 </div>
                 <div class="progress-track">
                   <div class="progress-fill" style="width:${pct}%"></div>
@@ -475,6 +492,9 @@
   // Modals
   // =========================================================================
   function openNewProjectModal(store, app) {
+    const defaultColor = PROJECT_COLORS[store.getState().contractor.projects.length % PROJECT_COLORS.length].key;
+    let selectedColor = defaultColor;
+
     app.openModal('New Construction Project', `
       <form id="c-project-form" class="form-stack">
         <div class="form-group">
@@ -496,12 +516,28 @@
           <input id="p-contract" class="form-control etb" type="text" inputmode="decimal" required placeholder="0.00" />
         </div>
         <div class="form-group">
+          <label class="form-label">Card Accent Color</label>
+          <div class="color-dot-picker" role="radiogroup" aria-label="Project Card Accent Color">
+            ${PROJECT_COLORS.map(
+              (c) => `<button type="button" class="color-dot-btn project-accent-${c.key} ${c.key === defaultColor ? 'selected' : ''}" data-color-key="${c.key}" title="${c.label}" aria-label="${c.label}"></button>`
+            ).join('')}
+          </div>
+        </div>
+        <div class="form-group">
           <label class="form-label">Start Date (Ethiopian Calendar)</label>
           <div id="p-date-picker"></div>
         </div>
         <button type="submit" class="btn btn-primary btn-block">Create Project</button>
       </form>
     `);
+
+    document.querySelectorAll('.color-dot-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.color-dot-btn').forEach((b) => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedColor = btn.dataset.colorKey;
+      });
+    });
 
     global.EthioCal.mountDatePicker(document.getElementById('p-date-picker'), 'p-date', store.todayISO());
 
@@ -512,6 +548,7 @@
         client: document.getElementById('p-client').value,
         location: document.getElementById('p-location').value,
         contractValue: document.getElementById('p-contract').value,
+        colorTheme: selectedColor,
         startDate: document.getElementById('p-date').value
       });
       app.closeModal();

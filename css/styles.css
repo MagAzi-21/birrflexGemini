@@ -1919,6 +1919,56 @@ textarea.form-control {
 }
 
 /* ==========================================================================
+   Architectural Project Card Color Accents (6-Color Curated Palette)
+   ========================================================================== */
+.project-accent-lime    { --proj-accent: #84CC16; --proj-tint: rgba(132, 204, 22, 0.07); }
+.project-accent-cobalt  { --proj-accent: #2563EB; --proj-tint: rgba(37, 99, 235, 0.06); }
+.project-accent-amber   { --proj-accent: #D97706; --proj-tint: rgba(217, 119, 6, 0.07); }
+.project-accent-emerald { --proj-accent: #059669; --proj-tint: rgba(5, 150, 105, 0.06); }
+.project-accent-indigo  { --proj-accent: #4F46E5; --proj-tint: rgba(79, 70, 229, 0.06); }
+.project-accent-coral   { --proj-accent: #DC2626; --proj-tint: rgba(220, 38, 38, 0.06); }
+
+[data-theme="dark"] .project-accent-lime    { --proj-accent: #A3E635; --proj-tint: rgba(163, 230, 53, 0.08); }
+[data-theme="dark"] .project-accent-cobalt  { --proj-accent: #60A5FA; --proj-tint: rgba(96, 165, 250, 0.08); }
+[data-theme="dark"] .project-accent-amber   { --proj-accent: #FBBF24; --proj-tint: rgba(251, 191, 36, 0.08); }
+[data-theme="dark"] .project-accent-emerald { --proj-accent: #34D399; --proj-tint: rgba(52, 211, 153, 0.08); }
+[data-theme="dark"] .project-accent-indigo  { --proj-accent: #818CF8; --proj-tint: rgba(129, 140, 248, 0.08); }
+[data-theme="dark"] .project-accent-coral   { --proj-accent: #F87171; --proj-tint: rgba(248, 113, 113, 0.08); }
+
+.project-card {
+  border-left: 4px solid var(--proj-accent, var(--accent));
+  background: linear-gradient(0deg, var(--proj-tint, transparent), var(--proj-tint, transparent)), var(--bg-card);
+}
+.project-card .progress-fill {
+  background: var(--proj-accent, var(--accent));
+}
+.project-status-pill {
+  background: var(--proj-tint, var(--accent-soft));
+  color: var(--proj-accent, var(--text-primary));
+  border: 1px solid var(--proj-accent, transparent);
+}
+
+.color-dot-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.color-dot-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: var(--proj-accent);
+  border: 2px solid transparent;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.color-dot-btn.selected {
+  transform: scale(1.12);
+  border-color: var(--text-primary);
+  box-shadow: 0 0 0 3px var(--proj-tint);
+}
+
+/* ==========================================================================
    Print / Export Friendly Summary
    ========================================================================== */
 @media print {

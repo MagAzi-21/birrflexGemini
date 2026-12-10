@@ -268,17 +268,11 @@
 
         <section class="card">
           <div class="card-header">
-            <h2 class="card-title"><i data-lucide="shield-check"></i> Workspace Mode</h2>
+            <h2 class="card-title"><i data-lucide="shield-check"></i> Workspace Mode &amp; Calendar</h2>
           </div>
           <div class="form-stack">
             <p class="record-sub">Active Mode: <span class="badge badge-accent">${state.settings.activeWorkspace === 'distributor' ? 'Business Finance Management' : 'Project Finance Management'}</span></p>
-            <p class="record-sub">Your app is isolated to this workspace. If you accidentally chose the wrong mode during setup, you can switch safely below.</p>
-            <div>
-              <button type="button" class="btn btn-secondary btn-sm" id="s-switch-mode-btn">
-                <i data-lucide="repeat"></i>
-                <span>Switch Workspace Mode</span>
-              </button>
-            </div>
+            <p class="record-sub">This device is locked to your selected workspace mode.</p>
             <div class="form-group">
               <label class="form-label" for="s-date-style">Ethiopian Calendar Display Style</label>
               <select id="s-date-style" class="form-control">
@@ -392,28 +386,6 @@
     container.querySelector('#s-replay-onboarding-btn').addEventListener('click', () => {
       localStorage.removeItem('birrflex_onboarded');
       startWelcomeAndWizard();
-    });
-
-    container.querySelector('#s-switch-mode-btn').addEventListener('click', () => {
-      const current = state.settings.activeWorkspace;
-      const target = current === 'distributor' ? 'contractor' : 'distributor';
-      const targetLabel = target === 'distributor' ? 'Business Finance Management (Distributor)' : 'Project Finance Management (Contractor)';
-      openModal('Switch Workspace Mode', `
-        <div class="form-stack">
-          <div class="callout callout-warning">
-            <i data-lucide="alert-triangle"></i>
-            <span>You are about to switch this device to <strong>${targetLabel}</strong>. Your existing saved data will remain safe.</span>
-          </div>
-          <button type="button" class="btn btn-primary btn-block" id="confirm-switch-mode">Confirm Switch to ${target === 'distributor' ? 'Business Finance' : 'Project Finance'}</button>
-        </div>
-      `);
-      document.getElementById('confirm-switch-mode').addEventListener('click', () => {
-        store.setWorkspaceMode(target);
-        closeModal();
-        currentView = 'dashboard';
-        toast(`Switched to ${target === 'distributor' ? 'Business Finance' : 'Project Finance'}.`);
-        render();
-      });
     });
 
     container.querySelector('#s-date-style').addEventListener('change', (e) => {

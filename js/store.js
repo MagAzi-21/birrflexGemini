@@ -380,13 +380,18 @@
     };
   }
 
+  const PROJECT_COLOR_KEYS = ['lime', 'cobalt', 'amber', 'emerald', 'indigo', 'coral'];
+
   function addProject(data) {
+    const nextColor = PROJECT_COLOR_KEYS[state.contractor.projects.length % PROJECT_COLOR_KEYS.length];
+    const colorTheme = PROJECT_COLOR_KEYS.indexOf(data.colorTheme) !== -1 ? data.colorTheme : nextColor;
     const project = {
       id: uid('prj'),
       name: String(data.name || '').trim(),
       client: String(data.client || '').trim(),
       location: String(data.location || '').trim(),
       contractValue: Math.max(0, parseAmount(data.contractValue)),
+      colorTheme,
       status: data.status || 'Active',
       startDate: data.startDate || todayISO(),
       createdAt: todayISO()
