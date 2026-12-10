@@ -507,9 +507,6 @@
             <h1 class="page-title" style="color:var(--proj-accent);">${esc(p.name)}</h1>
             <p class="page-subtitle">Client: ${esc(p.client)}${p.location ? ' &bull; ' + esc(p.location) : ''}</p>
           </div>
-          <div class="progress-track">
-            <div class="progress-fill" style="width:${pct}%"></div>
-          </div>
           <div class="action-strip" style="margin-top:6px;">
             <button type="button" class="btn btn-primary" data-c-action="new-expense" data-project="${p.id}">
               <i data-lucide="minus-circle"></i>
@@ -520,41 +517,6 @@
               <span>+ Installment</span>
             </button>
           </div>
-        </div>
-      </div>
-
-      <div class="kpi-grid">
-        <div class="kpi-card">
-          <div class="kpi-top">
-            <span class="kpi-label">Contract Amount</span>
-            <span class="kpi-icon"><i data-lucide="file-text"></i></span>
-          </div>
-          <div class="kpi-value etb">${store.formatETB(m.contractValue)}</div>
-          <div class="kpi-meta">${pct}% collected</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-top">
-            <span class="kpi-label">Client Payments</span>
-            <span class="kpi-icon"><i data-lucide="arrow-down-left"></i></span>
-          </div>
-          <div class="kpi-value etb">${store.formatETB(m.paymentsReceived)}</div>
-          <div class="kpi-meta etb">Remaining: ${store.formatETB(m.remainingContractReceivable)}</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-top">
-            <span class="kpi-label">Project Expenses</span>
-            <span class="kpi-icon"><i data-lucide="hammer"></i></span>
-          </div>
-          <div class="kpi-value etb">${store.formatETB(m.projectExpenses)}</div>
-          <div class="kpi-meta">Site expenses recorded</div>
-        </div>
-        <div class="kpi-card highlight">
-          <div class="kpi-top">
-            <span class="kpi-label">Est. Project Profit</span>
-            <span class="kpi-icon"><i data-lucide="trending-up"></i></span>
-          </div>
-          <div class="kpi-value etb" style="color:${m.estimatedProfit >= 0 ? 'var(--success)' : 'var(--danger)'};">${store.formatETB(m.estimatedProfit)}</div>
-          <div class="kpi-meta">Payments minus Expenses</div>
         </div>
       </div>
 
