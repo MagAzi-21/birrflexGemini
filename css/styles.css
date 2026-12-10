@@ -739,10 +739,9 @@ html:not([data-theme="dark"]) .brand-fallback.logo-light.is-fallback-visible {
   gap: 8px;
 }
 .record-item.is-void {
-  opacity: 0.62;
+  opacity: 0.65;
   border-style: dashed;
 }
-.record-item.is-void .record-title,
 .record-item.is-void .record-amount {
   text-decoration: line-through;
 }
@@ -1056,6 +1055,21 @@ textarea.form-control {
 }
 .toast.toast-error svg {
   color: var(--danger);
+}
+.toast-msg {
+  flex: 1;
+}
+.toast-action-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #A3E635;
+  color: #09090B;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.toast-action-btn:hover {
+  background: #84CC16;
 }
 
 /* Order Line Items Builder */

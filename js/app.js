@@ -17,20 +17,39 @@
     }
   }
 
-  function toast(message, isError) {
+  function toast(message, isError, options) {
     const container = document.getElementById('toast-container');
     if (!container) return;
+    const opts = options || {};
+    const duration = typeof opts.duration === 'number' ? opts.duration : 3400;
     const el = document.createElement('div');
     el.className = 'toast' + (isError ? ' toast-error' : '');
     el.innerHTML = `
       <i data-lucide="${isError ? 'alert-circle' : 'check-circle-2'}"></i>
-      <span>${esc(message)}</span>
+      <span class="toast-msg">${esc(message)}</span>
+      ${opts.actionLabel ? `<button type="button" class="toast-action-btn">${esc(opts.actionLabel)}</button>` : ''}
     `;
     container.appendChild(el);
     refreshIcons();
-    setTimeout(() => {
+
+    let dismissed = false;
+    const removeToast = () => {
+      if (dismissed) return;
+      dismissed = true;
       el.remove();
-    }, 3400);
+    };
+
+    if (opts.actionLabel && typeof opts.onAction === 'function') {
+      const actionBtn = el.querySelector('.toast-action-btn');
+      if (actionBtn) {
+        actionBtn.addEventListener('click', () => {
+          removeToast();
+          opts.onAction();
+        });
+      }
+    }
+
+    setTimeout(removeToast, duration);
   }
 
   function formatETBInputString(raw) {

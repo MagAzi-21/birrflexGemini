@@ -567,17 +567,15 @@
   }
 
   function voidContractorEntry(collectionName, id, reason) {
-    if (!reason || !String(reason).trim()) {
-      return { ok: false, error: 'A void reason is required for the Audit Trail.' };
-    }
     const list = state.contractor[collectionName];
     if (!Array.isArray(list)) return { ok: false, error: 'Invalid record collection.' };
     const entry = list.find((item) => item.id === id);
     if (!entry) return { ok: false, error: 'Record not found.' };
-    if (entry.status === 'void') return { ok: false, error: 'Record is already voided.' };
+    if (entry.status === 'void' || entry.voided === true) return { ok: false, error: 'Record is already voided.' };
 
     entry.status = 'void';
-    entry.voidReason = String(reason).trim();
+    entry.voided = true;
+    entry.voidReason = String(reason || 'Voided by user').trim();
     entry.voidedAt = new Date().toISOString();
 
     logAudit(
@@ -587,6 +585,30 @@
       id,
       `Voided ${collectionName.slice(0, -1)} (${formatETB(entry.amount)})`,
       entry.voidReason
+    );
+    save();
+    return { ok: true };
+  }
+
+  function restoreContractorEntry(collectionName, id) {
+    const list = state.contractor[collectionName];
+    if (!Array.isArray(list)) return { ok: false, error: 'Invalid record collection.' };
+    const entry = list.find((item) => item.id === id);
+    if (!entry) return { ok: false, error: 'Record not found.' };
+    if (entry.status !== 'void' && entry.voided !== true) return { ok: false, error: 'Record is not voided.' };
+
+    entry.status = 'active';
+    entry.voided = false;
+    delete entry.voidedAt;
+    delete entry.voidReason;
+
+    logAudit(
+      'contractor',
+      'RESTORE_ENTRY',
+      collectionName,
+      id,
+      `Restored ${collectionName.slice(0, -1)} (${formatETB(entry.amount)})`,
+      'Restored by user'
     );
     save();
     return { ok: true };
@@ -1174,6 +1196,7 @@
     getProjectPayees,
     addPersonalFlow,
     voidContractorEntry,
+    restoreContractorEntry,
     // Distributor
     getDistributorSummary,
     addProduct,

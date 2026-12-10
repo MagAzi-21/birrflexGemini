@@ -446,14 +446,13 @@
       `
       : filtered
           .map((e) => {
-            const isVoid = e.status === 'void';
+            const isVoid = e.voided === true || e.status === 'void';
             return `
               <div class="record-item ${isVoid ? 'is-void' : ''}">
                 <div class="record-main">
                   <div class="record-info">
                     <div class="record-title">${esc(e.personName)}</div>
                     <div class="record-sub">${fmtDate(e.date)} &bull; ${esc(e.sub)}</div>
-                    ${isVoid ? `<div class="record-sub" style="color:var(--danger);">VOIDED: ${esc(e.voidReason)}</div>` : ''}
                   </div>
                   <div class="record-amount etb ${e.sign === '+' ? 'positive' : 'negative'}">
                     ${e.sign}${store.formatETB(e.amount)}
@@ -462,15 +461,18 @@
                 <div class="record-footer">
                   <div class="record-actions">
                     <span class="badge ${e.kind === 'installment' ? 'badge-success' : 'badge-neutral'}">${e.kind === 'installment' ? 'Installment' : 'Expense'}</span>
-                    ${isVoid ? '<span class="badge badge-danger">VOID</span>' : ''}
+                    ${isVoid ? '<span class="badge badge-danger">VOIDED</span>' : ''}
                   </div>
                   ${
-                    !isVoid
-                      ? `<button type="button" class="btn btn-sm btn-danger" data-c-action="void-entry" data-collection="${e.collection}" data-id="${e.id}">
+                    isVoid
+                      ? `<button type="button" class="btn btn-sm btn-secondary" data-c-action="restore-entry" data-collection="${e.collection}" data-id="${e.id}">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+                          <span>Restore</span>
+                        </button>`
+                      : `<button type="button" class="btn btn-sm btn-danger" data-c-action="void-entry" data-collection="${e.collection}" data-id="${e.id}">
                           <i data-lucide="ban"></i>
                           <span>Void</span>
                         </button>`
-                      : ''
                   }
                 </div>
               </div>
@@ -643,14 +645,13 @@
       `
       : filtered
           .map((e) => {
-            const isVoid = e.status === 'void';
+            const isVoid = e.voided === true || e.status === 'void';
             return `
               <div class="record-item ${isVoid ? 'is-void' : ''}">
                 <div class="record-main">
                   <div class="record-info">
                     <div class="record-title">${esc(e.personName)}</div>
                     <div class="record-sub">${fmtDate(e.date)} &bull; ${esc(e.sub)}</div>
-                    ${isVoid ? `<div class="record-sub" style="color:var(--danger);">VOIDED: ${esc(e.voidReason)}</div>` : ''}
                   </div>
                   <div class="record-amount etb ${e.sign === '+' ? 'positive' : 'negative'}">
                     ${e.sign}${store.formatETB(e.amount)}
@@ -659,15 +660,18 @@
                 <div class="record-footer">
                   <div class="record-actions">
                     <span class="badge badge-neutral">${esc(e.projectName)}</span>
-                    ${isVoid ? '<span class="badge badge-danger">VOID</span>' : ''}
+                    ${isVoid ? '<span class="badge badge-danger">VOIDED</span>' : ''}
                   </div>
                   ${
-                    !isVoid
-                      ? `<button type="button" class="btn btn-sm btn-danger" data-c-action="void-entry" data-collection="${e.collection}" data-id="${e.id}">
+                    isVoid
+                      ? `<button type="button" class="btn btn-sm btn-secondary" data-c-action="restore-entry" data-collection="${e.collection}" data-id="${e.id}">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+                          <span>Restore</span>
+                        </button>`
+                      : `<button type="button" class="btn btn-sm btn-danger" data-c-action="void-entry" data-collection="${e.collection}" data-id="${e.id}">
                           <i data-lucide="ban"></i>
                           <span>Void</span>
                         </button>`
-                      : ''
                   }
                 </div>
               </div>
@@ -725,7 +729,28 @@
         else if (action === 'new-personal') openPersonalFlowModal(store, app, preProject);
         else if (action === 'view-project') openProjectBreakdownModal(store, app, id);
         else if (action === 'edit-opening') openOpeningBalanceModal(store, app, id);
-        else if (action === 'void-entry') openVoidModal(store, app, btn.dataset.collection, id);
+        else if (action === 'void-entry') {
+          const col = btn.dataset.collection;
+          const res = store.voidContractorEntry(col, id, 'Voided by user');
+          if (!res.ok) return app.toast(res.error, true);
+          app.render();
+          app.toast('Entry voided', false, {
+            duration: 5000,
+            actionLabel: 'Undo',
+            onAction: () => {
+              const undoRes = store.restoreContractorEntry(col, id);
+              if (undoRes.ok) {
+                app.toast('Entry restored.');
+                app.render();
+              }
+            }
+          });
+        } else if (action === 'restore-entry') {
+          const res = store.restoreContractorEntry(btn.dataset.collection, id);
+          if (!res.ok) return app.toast(res.error, true);
+          app.toast('Entry restored.');
+          app.render();
+        }
       });
     });
 

@@ -1,5 +1,5 @@
-const CACHE_NAME = 'birrflex-v33';
-const RUNTIME_CACHE = 'birrflex-runtime-v33';
+const CACHE_NAME = 'birrflex-v34';
+const RUNTIME_CACHE = 'birrflex-runtime-v34';
 
 const PRECACHE_ASSETS = [
   '/',
