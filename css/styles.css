@@ -2058,6 +2058,34 @@ textarea.form-control {
   background: var(--danger-soft);
 }
 
+.topbar-logo {
+  height: 30px;
+  max-width: 145px;
+  width: auto;
+  object-fit: contain;
+}
+
+.lang-select {
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--bg-muted);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sidebar-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sidebar-controls-row .theme-toggle-btn {
+  flex: 1;
+}
+
 /* ==========================================================================
    Print / Export Friendly Summary
    ========================================================================== */
