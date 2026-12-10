@@ -189,8 +189,8 @@
   }
 
   /**
-   * Renders a mobile-first 3-select Ethiopian Date Picker into a container
-   * and keeps a hidden ISO input in sync.
+   * Renders a custom interactive 7-column Ethiopian Calendar Date Picker
+   * and keeps a hidden Gregorian ISO input (YYYY-MM-DD) in sync.
    */
   function mountDatePicker(containerEl, hiddenInputId, initialISO, options) {
     if (!containerEl) return;
@@ -199,73 +199,167 @@
     const initialEC = initialISO ? toEthiopian(initialISO) : today;
     const style = opts.style || getDisplayStyle();
 
-    const minYear = opts.minYear || Math.min(2017, initialEC.year);
-    const maxYear = opts.maxYear || Math.max(2022, initialEC.year);
+    const minYear = opts.minYear || Math.min(2015, initialEC.year - 2);
+    const maxYear = opts.maxYear || Math.max(2025, initialEC.year + 3);
+    const initialISOVal = initialISO || toGregorian(initialEC.year, initialEC.month, initialEC.day);
 
-    const monthOptions = MONTHS.map((m) => {
-      const label = style === 'am' ? `${m.am} (${m.en})` : m.en;
-      return `<option value="${m.num}" ${m.num === initialEC.month ? 'selected' : ''}>${label}</option>`;
-    }).join('');
+    let selectedYear = initialEC.year;
+    let selectedMonth = initialEC.month;
+    let selectedDay = initialEC.day;
+    let viewYear = initialEC.year;
+    let viewMonth = initialEC.month;
+    let isOpen = false;
 
     let yearOptions = '';
     for (let y = minYear; y <= maxYear; y++) {
-      yearOptions += `<option value="${y}" ${y === initialEC.year ? 'selected' : ''}>${y}</option>`;
+      yearOptions += `<option value="${y}">${y} E.C.</option>`;
     }
-
-    const initialISOVal = initialISO || toGregorian(initialEC.year, initialEC.month, initialEC.day);
 
     containerEl.innerHTML = `
-      <input type="hidden" id="${hiddenInputId}" value="${initialISOVal}" />
-      <div class="ec-picker-grid">
-        <select class="form-control ec-month" aria-label="Ethiopian Month">${monthOptions}</select>
-        <select class="form-control ec-day" aria-label="Ethiopian Day"></select>
-        <select class="form-control ec-year" aria-label="Ethiopian Year">${yearOptions}</select>
+      <div class="ec-cal-wrap">
+        <input type="hidden" id="${hiddenInputId}" value="${initialISOVal}" />
+        <button type="button" class="form-control ec-cal-trigger" aria-expanded="false">
+          <span class="ec-cal-trigger-text"></span>
+          <svg class="ec-cal-trigger-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+        </button>
+        <div class="form-hint ec-picker-preview"></div>
+        <div class="ec-cal-popover hidden" role="dialog" aria-label="Ethiopian Calendar Picker">
+          <div class="ec-cal-nav">
+            <button type="button" class="ec-cal-arrow ec-cal-prev" aria-label="Previous Ethiopian Month">&#8249;</button>
+            <div class="ec-cal-title-group">
+              <span class="ec-cal-month-label"></span>
+              <select class="ec-cal-year-sel" aria-label="Ethiopian Year">${yearOptions}</select>
+            </div>
+            <button type="button" class="ec-cal-arrow ec-cal-next" aria-label="Next Ethiopian Month">&#8250;</button>
+          </div>
+          <div class="ec-cal-weekdays">
+            <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+          </div>
+          <div class="ec-cal-days"></div>
+          <div class="ec-cal-footer">
+            <button type="button" class="btn btn-sm btn-ghost ec-cal-today">Today</button>
+            <button type="button" class="btn btn-sm btn-secondary ec-cal-close">Done</button>
+          </div>
+        </div>
       </div>
-      <div class="form-hint ec-picker-preview"></div>
     `;
 
-    const monthSel = containerEl.querySelector('.ec-month');
-    const daySel = containerEl.querySelector('.ec-day');
-    const yearSel = containerEl.querySelector('.ec-year');
+    const wrap = containerEl.querySelector('.ec-cal-wrap');
     const hiddenInp = containerEl.querySelector('#' + hiddenInputId);
+    const triggerBtn = containerEl.querySelector('.ec-cal-trigger');
+    const triggerText = containerEl.querySelector('.ec-cal-trigger-text');
     const previewEl = containerEl.querySelector('.ec-picker-preview');
+    const popover = containerEl.querySelector('.ec-cal-popover');
+    const monthLabel = containerEl.querySelector('.ec-cal-month-label');
+    const yearSel = containerEl.querySelector('.ec-cal-year-sel');
+    const daysGrid = containerEl.querySelector('.ec-cal-days');
+    const prevBtn = containerEl.querySelector('.ec-cal-prev');
+    const nextBtn = containerEl.querySelector('.ec-cal-next');
+    const todayBtn = containerEl.querySelector('.ec-cal-today');
+    const closeBtn = containerEl.querySelector('.ec-cal-close');
 
-    function populateDays(selectedDay) {
-      const y = parseInt(yearSel.value, 10);
-      const m = parseInt(monthSel.value, 10);
-      const maxDays = getDaysInECMonth(y, m);
-      const clampedDay = Math.min(maxDays, Math.max(1, selectedDay || 1));
-
-      let html = '';
-      for (let d = 1; d <= maxDays; d++) {
-        html += `<option value="${d}" ${d === clampedDay ? 'selected' : ''}>${d}</option>`;
-      }
-      daySel.innerHTML = html;
-    }
-
-    function sync() {
-      const y = parseInt(yearSel.value, 10);
-      const m = parseInt(monthSel.value, 10);
-      const d = parseInt(daySel.value, 10);
-      const iso = toGregorian(y, m, d);
+    function syncSelectedDisplay() {
+      const iso = toGregorian(selectedYear, selectedMonth, selectedDay);
       hiddenInp.value = iso;
       const ecLabel = formatEC(iso, { style });
       const gLabel = formatGregorianShort(iso);
-      previewEl.textContent = `Selected: ${ecLabel} (${gLabel})`;
+      triggerText.textContent = ecLabel;
+      previewEl.textContent = `Gregorian: ${gLabel}`;
     }
 
-    populateDays(initialEC.day);
-    sync();
+    function renderGrid() {
+      const mObj = MONTHS[viewMonth - 1] || MONTHS[0];
+      monthLabel.textContent = style === 'am' ? mObj.am : mObj.en;
+      yearSel.value = String(viewYear);
 
-    monthSel.addEventListener('change', () => {
-      populateDays(parseInt(daySel.value, 10));
-      sync();
+      const maxDays = getDaysInECMonth(viewYear, viewMonth);
+      const firstISO = toGregorian(viewYear, viewMonth, 1);
+      const startWeekday = new Date(firstISO + 'T12:00:00').getDay();
+
+      let html = '';
+      for (let i = 0; i < startWeekday; i++) {
+        html += '<span class="ec-cal-empty"></span>';
+      }
+      for (let d = 1; d <= maxDays; d++) {
+        const isSel = d === selectedDay && viewMonth === selectedMonth && viewYear === selectedYear;
+        const isToday = d === today.day && viewMonth === today.month && viewYear === today.year;
+        const cls = 'ec-cal-day' + (isSel ? ' selected' : '') + (isToday ? ' today' : '');
+        html += `<button type="button" class="${cls}" data-ec-day="${d}">${d}</button>`;
+      }
+      daysGrid.innerHTML = html;
+
+      daysGrid.querySelectorAll('[data-ec-day]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedYear = viewYear;
+          selectedMonth = viewMonth;
+          selectedDay = parseInt(btn.dataset.ecDay, 10);
+          syncSelectedDisplay();
+          setOpen(false);
+        });
+      });
+    }
+
+    function setOpen(open) {
+      isOpen = open;
+      popover.classList.toggle('hidden', !isOpen);
+      triggerBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      if (isOpen) {
+        viewYear = selectedYear;
+        viewMonth = selectedMonth;
+        renderGrid();
+      }
+    }
+
+    triggerBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setOpen(!isOpen);
     });
+
+    prevBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      viewMonth -= 1;
+      if (viewMonth < 1) {
+        viewMonth = 13;
+        viewYear = Math.max(minYear, viewYear - 1);
+      }
+      renderGrid();
+    });
+
+    nextBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      viewMonth += 1;
+      if (viewMonth > 13) {
+        viewMonth = 1;
+        viewYear = Math.min(maxYear, viewYear + 1);
+      }
+      renderGrid();
+    });
+
     yearSel.addEventListener('change', () => {
-      populateDays(parseInt(daySel.value, 10));
-      sync();
+      viewYear = parseInt(yearSel.value, 10);
+      renderGrid();
     });
-    daySel.addEventListener('change', sync);
+
+    todayBtn.addEventListener('click', () => {
+      const tNow = todayEC();
+      selectedYear = tNow.year;
+      selectedMonth = tNow.month;
+      selectedDay = tNow.day;
+      viewYear = tNow.year;
+      viewMonth = tNow.month;
+      syncSelectedDisplay();
+      setOpen(false);
+    });
+
+    closeBtn.addEventListener('click', () => setOpen(false));
+
+    document.addEventListener('click', (e) => {
+      if (isOpen && !wrap.contains(e.target)) {
+        setOpen(false);
+      }
+    });
+
+    syncSelectedDisplay();
   }
 
   global.EthioCal = {

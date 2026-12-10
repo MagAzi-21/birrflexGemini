@@ -107,6 +107,18 @@
           })
           .join('');
 
+    const isCashNegative = summary.totalCashPosition < 0;
+    const accountsStripHtml = summary.accounts
+      .map(
+        (acc) => `
+          <div class="hero-acc-chip">
+            <span class="hero-acc-name">${esc(acc.name)}</span>
+            <span class="hero-acc-bal etb ${acc.balance < 0 ? 'negative' : ''}">${store.formatETB(acc.balance)}</span>
+          </div>
+        `
+      )
+      .join('');
+
     container.innerHTML = `
       <div class="page-header">
         <div class="dash-greeting-card">
@@ -119,13 +131,14 @@
       </div>
 
       <div class="kpi-grid">
-        <div class="kpi-card highlight">
+        <div class="kpi-card highlight hero-cash ${isCashNegative ? 'is-negative' : ''}">
           <div class="kpi-top">
             <span class="kpi-label">Available Cash</span>
             <span class="kpi-icon"><i data-lucide="landmark"></i></span>
           </div>
-          <div class="kpi-value etb">${store.formatETB(summary.totalCashPosition)}</div>
+          <div class="kpi-value hero-cash-value etb">${store.formatETB(summary.totalCashPosition)}</div>
           <div class="kpi-meta">Across CBE, Abyssinia, Dashen &amp; Cash on Hand</div>
+          <div class="hero-cash-breakdown">${accountsStripHtml}</div>
         </div>
 
         <div class="kpi-card">
