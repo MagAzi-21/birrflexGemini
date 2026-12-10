@@ -402,6 +402,45 @@
     return project;
   }
 
+  function updateProject(projectId, data) {
+    const project = state.contractor.projects.find((p) => p.id === projectId);
+    if (!project) return { ok: false, error: 'Project not found.' };
+    project.name = String(data.name || '').trim() || project.name;
+    project.client = String(data.client || '').trim();
+    if (data.location !== undefined) project.location = String(data.location || '').trim();
+    project.contractValue = Math.max(0, parseAmount(data.contractValue));
+    if (data.colorTheme && PROJECT_COLOR_KEYS.indexOf(data.colorTheme) !== -1) {
+      project.colorTheme = data.colorTheme;
+    }
+    if (data.status === 'Active' || data.status === 'Completed') {
+      project.status = data.status;
+    }
+    logAudit('contractor', 'UPDATE_PROJECT', 'project', project.id, `Updated project "${project.name}" (${formatETB(project.contractValue)}, ${project.status})`);
+    save();
+    return { ok: true, project };
+  }
+
+  function toggleProjectStatus(projectId) {
+    const project = state.contractor.projects.find((p) => p.id === projectId);
+    if (!project) return { ok: false, error: 'Project not found.' };
+    project.status = project.status === 'Completed' ? 'Active' : 'Completed';
+    logAudit('contractor', 'TOGGLE_PROJECT_STATUS', 'project', project.id, `Marked project "${project.name}" as ${project.status}`);
+    save();
+    return { ok: true, project };
+  }
+
+  function deleteProject(projectId) {
+    const idx = state.contractor.projects.findIndex((p) => p.id === projectId);
+    if (idx === -1) return { ok: false, error: 'Project not found.' };
+    const [removed] = state.contractor.projects.splice(idx, 1);
+    state.contractor.installments = state.contractor.installments.filter((i) => i.projectId !== projectId);
+    state.contractor.expenses = state.contractor.expenses.filter((e) => e.projectId !== projectId);
+    state.contractor.personalFlows = state.contractor.personalFlows.filter((pf) => pf.projectId !== projectId);
+    logAudit('contractor', 'DELETE_PROJECT', 'project', projectId, `Deleted project "${removed.name}" and its linked entries`);
+    save();
+    return { ok: true };
+  }
+
   function updateAccountOpeningBalance(accountId, newBalance) {
     const acc = state.contractor.accounts.find((a) => a.id === accountId);
     if (!acc) return { ok: false, error: 'Account not found.' };
@@ -1097,6 +1136,9 @@
     getProjectMetrics,
     getContractorSummary,
     addProject,
+    updateProject,
+    toggleProjectStatus,
+    deleteProject,
     updateAccountOpeningBalance,
     addInstallment,
     addExpense,

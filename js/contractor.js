@@ -265,7 +265,26 @@
                     <div class="record-title">${esc(p.name)}</div>
                     <div class="record-sub">Client: ${esc(p.client)} &bull; ${esc(p.location)} &bull; Started ${fmtDate(p.startDate)}</div>
                   </div>
-                  <span class="badge project-status-pill">${esc(p.status)}</span>
+                  <div class="project-card-header-right">
+                    <span class="badge project-status-pill">${esc(p.status)}</span>
+                    <button type="button" class="kebab-btn" data-kebab-toggle="${p.id}" aria-label="Project options" title="Project options">
+                      <i data-lucide="more-vertical"></i>
+                    </button>
+                    <div class="kebab-menu hidden" id="kebab-menu-${p.id}">
+                      <button type="button" class="kebab-item" data-c-action="edit-project" data-id="${p.id}">
+                        <i data-lucide="pencil"></i>
+                        <span>Edit Project</span>
+                      </button>
+                      <button type="button" class="kebab-item" data-c-action="toggle-project-status" data-id="${p.id}">
+                        <i data-lucide="check-circle-2"></i>
+                        <span>${p.status === 'Completed' ? 'Reopen Project' : 'Mark Completed'}</span>
+                      </button>
+                      <button type="button" class="kebab-item danger" data-c-action="delete-project" data-id="${p.id}">
+                        <i data-lucide="trash-2"></i>
+                        <span>Delete Project</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
                 <div class="progress-track">
                   <div class="progress-fill" style="width:${pct}%"></div>
@@ -478,6 +497,14 @@
         const id = btn.dataset.id;
         const preProject = btn.dataset.project;
         if (action === 'new-project') openNewProjectModal(store, app);
+        else if (action === 'edit-project') openEditProjectModal(store, app, id);
+        else if (action === 'toggle-project-status') {
+          const res = store.toggleProjectStatus(id);
+          if (res.ok) {
+            app.toast(`Project marked ${res.project.status}.`);
+            app.render();
+          }
+        } else if (action === 'delete-project') openDeleteProjectModal(store, app, id);
         else if (action === 'new-installment') openInstallmentModal(store, app, preProject);
         else if (action === 'new-expense') openExpenseModal(store, app, preProject);
         else if (action === 'new-personal') openPersonalFlowModal(store, app, preProject);
@@ -485,6 +512,28 @@
         else if (action === 'edit-opening') openOpeningBalanceModal(store, app, id);
         else if (action === 'void-entry') openVoidModal(store, app, btn.dataset.collection, id);
       });
+    });
+
+    // 3-Dot Kebab Menu toggles
+    container.querySelectorAll('[data-kebab-toggle]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const targetId = 'kebab-menu-' + btn.dataset.kebabToggle;
+        const targetMenu = document.getElementById(targetId);
+        container.querySelectorAll('.kebab-menu').forEach((m) => {
+          if (m.id !== targetId) m.classList.add('hidden');
+        });
+        if (targetMenu) targetMenu.classList.toggle('hidden');
+      });
+    });
+  }
+
+  if (!global.__birrflexKebabOutsideBound) {
+    global.__birrflexKebabOutsideBound = true;
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.project-card-header-right')) {
+        document.querySelectorAll('.kebab-menu').forEach((m) => m.classList.add('hidden'));
+      }
     });
   }
 
@@ -553,6 +602,102 @@
       });
       app.closeModal();
       app.toast('Project created.');
+      app.render();
+    });
+  }
+
+  function openEditProjectModal(store, app, projectId) {
+    const projects = store.getState().contractor.projects;
+    const idx = projects.findIndex((p) => p.id === projectId);
+    if (idx === -1) return;
+    const p = projects[idx];
+    let selectedColor = getProjectColorKey(p, idx);
+
+    app.openModal('Edit Project', `
+      <form id="c-edit-project-form" class="form-stack">
+        <div class="form-group">
+          <label class="form-label" for="ep-name">Project Name / Site Title</label>
+          <input id="ep-name" class="form-control" type="text" value="${esc(p.name)}" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="ep-client">Client Name</label>
+            <input id="ep-client" class="form-control" type="text" value="${esc(p.client)}" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="ep-location">Site Location</label>
+            <input id="ep-location" class="form-control" type="text" value="${esc(p.location)}" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="ep-contract">Agreed Contract Amount (ETB)</label>
+            <input id="ep-contract" class="form-control etb" type="text" inputmode="decimal" value="${store.formatNumber(p.contractValue)}" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="ep-status">Status</label>
+            <select id="ep-status" class="form-control">
+              <option value="Active" ${p.status === 'Active' ? 'selected' : ''}>Active</option>
+              <option value="Completed" ${p.status === 'Completed' ? 'selected' : ''}>Completed</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Card Accent Color</label>
+          <div class="color-dot-picker" role="radiogroup" aria-label="Project Card Accent Color">
+            ${PROJECT_COLORS.map(
+              (c) => `<button type="button" class="color-dot-btn project-accent-${c.key} ${c.key === selectedColor ? 'selected' : ''}" data-color-key="${c.key}" title="${c.label}" aria-label="${c.label}"></button>`
+            ).join('')}
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Save Changes</button>
+      </form>
+    `);
+
+    document.querySelectorAll('#c-edit-project-form .color-dot-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#c-edit-project-form .color-dot-btn').forEach((b) => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedColor = btn.dataset.colorKey;
+      });
+    });
+
+    document.getElementById('c-edit-project-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const res = store.updateProject(projectId, {
+        name: document.getElementById('ep-name').value,
+        client: document.getElementById('ep-client').value,
+        location: document.getElementById('ep-location').value,
+        contractValue: document.getElementById('ep-contract').value,
+        status: document.getElementById('ep-status').value,
+        colorTheme: selectedColor
+      });
+      if (!res.ok) return app.toast(res.error, true);
+      app.closeModal();
+      app.toast('Project updated.');
+      app.render();
+    });
+  }
+
+  function openDeleteProjectModal(store, app, projectId) {
+    const p = store.getState().contractor.projects.find((x) => x.id === projectId);
+    if (!p) return;
+
+    app.openModal('Delete Project', `
+      <div class="form-stack">
+        <div class="callout callout-warning">
+          <i data-lucide="alert-triangle"></i>
+          <span>Delete <strong>${esc(p.name)}</strong>? This will remove the project and its linked entries.</span>
+        </div>
+        <button type="button" class="btn btn-danger btn-block" id="confirm-delete-project">Yes, Delete Project</button>
+      </div>
+    `);
+
+    document.getElementById('confirm-delete-project').addEventListener('click', () => {
+      const res = store.deleteProject(projectId);
+      if (!res.ok) return app.toast(res.error, true);
+      app.closeModal();
+      app.toast('Project deleted.');
       app.render();
     });
   }
