@@ -2094,13 +2094,17 @@ textarea.form-control {
    ========================================================================== */
 .kpi-card.hero-cash {
   grid-column: 1 / -1;
-  padding: 28px 22px;
-  gap: 10px;
+  min-height: 220px;
+  padding: 36px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
 }
 
 .hero-cash-value {
-  font-size: clamp(1.75rem, 5vw, 2.25rem);
-  line-height: 1.15;
+  font-size: clamp(2rem, 6vw, 2.5rem);
+  line-height: 1.12;
 }
 
 .kpi-card.hero-cash.is-negative {
@@ -2116,43 +2120,6 @@ textarea.form-control {
 }
 [data-theme="dark"] .kpi-card.hero-cash.is-negative .hero-cash-value {
   color: #F87171;
-}
-
-.hero-cash-breakdown {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-  margin-top: 8px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border-color);
-}
-@media (min-width: 720px) {
-  .hero-cash-breakdown {
-    grid-template-columns: repeat(4, 1fr);
-  }
-}
-
-.hero-acc-chip {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-}
-.hero-acc-name {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-}
-.hero-acc-bal {
-  font-size: 0.85rem;
-  font-weight: 800;
-  color: var(--text-primary);
-}
-.hero-acc-bal.negative {
-  color: var(--danger);
 }
 
 /* ==========================================================================
