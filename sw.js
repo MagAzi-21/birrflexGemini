@@ -1,12 +1,11 @@
-const CACHE_NAME = 'birrflex-v29';
-const RUNTIME_CACHE = 'birrflex-runtime-v29';
+const CACHE_NAME = 'birrflex-v30';
+const RUNTIME_CACHE = 'birrflex-runtime-v30';
 
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
   '/css/styles.css',
-  '/js/i18n.js',
   '/js/ethiopian-calendar.js',
   '/js/store.js',
   '/js/contractor.js',

@@ -18,10 +18,6 @@
     return PROJECT_COLORS[index % PROJECT_COLORS.length].key;
   }
 
-  function t(key, vars) {
-    return global.BirrFlexI18n ? global.BirrFlexI18n.t(key, vars) : key;
-  }
-
   function esc(str) {
     return String(str || '')
       .replace(/&/g, '&amp;')
@@ -36,10 +32,10 @@
 
   function getNavItems() {
     return [
-      { id: 'dashboard', label: t('nav_dashboard'), icon: 'layout-dashboard' },
-      { id: 'projects', label: t('nav_projects'), icon: 'building-2' },
-      { id: 'ledger', label: t('nav_payments_expenses'), icon: 'receipt' },
-      { id: 'accounts', label: t('nav_accounts_reports'), icon: 'landmark' }
+      { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+      { id: 'projects', label: 'Projects', icon: 'building-2' },
+      { id: 'ledger', label: 'Payments & Expenses', icon: 'receipt' },
+      { id: 'accounts', label: 'Accounts & Reports', icon: 'landmark' }
     ];
   }
 
@@ -84,8 +80,8 @@
       ? `
         <div class="empty-state">
           <div class="empty-state-icon"><i data-lucide="hard-hat"></i></div>
-          <h3>${t('no_active_projects_title')}</h3>
-          <p>${t('no_active_projects_desc')}</p>
+          <h3>No Active Projects Yet</h3>
+          <p>Open the Projects tab below to create your first project.</p>
         </div>
       `
       : activeProjects
@@ -99,7 +95,7 @@
                 <div class="record-main">
                   <div class="record-info">
                     <div class="record-title">${esc(p.name)}</div>
-                    <div class="record-sub">${t('pct_collected', { pct })}</div>
+                    <div class="record-sub">${pct}% collected</div>
                   </div>
                   <span class="etb record-amount ${profitClass}">${store.formatETB(m.estimatedProfit)}</span>
                 </div>
@@ -111,17 +107,13 @@
           })
           .join('');
 
-    const countText = activeProjects.length === 1
-      ? t('active_projects_count_one', { n: activeProjects.length })
-      : t('active_projects_count_many', { n: activeProjects.length });
-
     container.innerHTML = `
       <div class="page-header">
         <div class="dash-greeting-card">
-          <h1 class="page-title">${userName ? t('welcome_back_name', { name: esc(userName) }) : t('welcome_back')}</h1>
+          <h1 class="page-title">${userName ? `Welcome back, ${esc(userName)}` : 'Welcome back'}</h1>
           <div class="dash-greeting-meta">
             <span class="badge badge-accent">${esc(todayEC)}</span>
-            <span class="page-subtitle">${countText}</span>
+            <span class="page-subtitle">${activeProjects.length} active project${activeProjects.length === 1 ? '' : 's'}</span>
           </div>
         </div>
       </div>
@@ -129,47 +121,47 @@
       <div class="kpi-grid">
         <div class="kpi-card highlight">
           <div class="kpi-top">
-            <span class="kpi-label">${t('kpi_available_cash')}</span>
+            <span class="kpi-label">Available Cash</span>
             <span class="kpi-icon"><i data-lucide="landmark"></i></span>
           </div>
           <div class="kpi-value etb">${store.formatETB(summary.totalCashPosition)}</div>
-          <div class="kpi-meta">${t('kpi_available_cash_sub')}</div>
+          <div class="kpi-meta">Across CBE, Abyssinia, Dashen &amp; Cash on Hand</div>
         </div>
 
         <div class="kpi-card">
           <div class="kpi-top">
-            <span class="kpi-label">${t('kpi_contract_vs_received')}</span>
+            <span class="kpi-label">Contract vs. Received</span>
             <span class="kpi-icon"><i data-lucide="arrow-down-left"></i></span>
           </div>
           <div class="kpi-value etb">${store.formatETB(summary.totalPaymentsReceived)}</div>
           <div class="progress-track" aria-label="Overall contract collection">
             <div class="progress-fill" style="width:${overallPct}%"></div>
           </div>
-          <div class="kpi-meta etb">${t('kpi_of_total', { total: store.formatETB(summary.totalContractValue), pct: overallPct })}</div>
+          <div class="kpi-meta etb">Of ${store.formatETB(summary.totalContractValue)} (${overallPct}%)</div>
         </div>
 
         <div class="kpi-card">
           <div class="kpi-top">
-            <span class="kpi-label">${t('kpi_pending_client_balance')}</span>
+            <span class="kpi-label">Pending Client Balance</span>
             <span class="kpi-icon"><i data-lucide="clock"></i></span>
           </div>
           <div class="kpi-value etb">${store.formatETB(summary.outstandingClientBalances)}</div>
-          <div class="kpi-meta">${t('kpi_remaining_receivable')}</div>
+          <div class="kpi-meta">Remaining contract receivable</div>
         </div>
 
         <div class="kpi-card">
           <div class="kpi-top">
-            <span class="kpi-label">${t('kpi_expenses_net_profit')}</span>
+            <span class="kpi-label">Expenses &amp; Net Profit</span>
             <span class="kpi-icon"><i data-lucide="trending-up"></i></span>
           </div>
           <div class="kpi-value etb" style="color:${summary.estimatedProjectProfit >= 0 ? 'var(--success)' : 'var(--danger)'};">${store.formatETB(summary.estimatedProjectProfit)}</div>
-          <div class="kpi-meta etb">${t('kpi_project_expenses_prefix')} ${store.formatETB(summary.totalProjectExpenses)}</div>
+          <div class="kpi-meta etb">Project Expenses: ${store.formatETB(summary.totalProjectExpenses)}</div>
         </div>
       </div>
 
       <section class="card">
         <div class="card-header">
-          <h2 class="card-title"><i data-lucide="building-2"></i> ${t('active_projects')}</h2>
+          <h2 class="card-title"><i data-lucide="building-2"></i> Active Projects</h2>
         </div>
         <div class="record-list">${projectsHtml}</div>
       </section>
@@ -182,28 +174,24 @@
     const summary = store.getContractorSummary();
     const accountsHtml = summary.accounts
       .map(
-        (acc) => {
-          const displayName = acc.id === 'acc_cash' ? t('acc_cash_on_hand') : acc.name;
-          const displayType = acc.type === 'Cash' ? t('acc_cash_type') : t('acc_bank_type');
-          return `
+        (acc) => `
         <div class="record-item">
           <div class="record-main">
             <div class="record-info">
-              <div class="record-title">${esc(displayName)}</div>
-              <div class="record-sub">${esc(displayType)} &bull; ${t('opening_lbl')} <span class="etb">${store.formatETB(acc.openingBalance)}</span></div>
+              <div class="record-title">${esc(acc.name)}</div>
+              <div class="record-sub">${esc(acc.type)} Account &bull; Opening: <span class="etb">${store.formatETB(acc.openingBalance)}</span></div>
             </div>
             <div class="record-amount etb ${acc.balance >= 0 ? 'positive' : 'negative'}">${store.formatETB(acc.balance)}</div>
           </div>
           <div class="record-footer">
-            <span>${t('live_cash_balance')}</span>
+            <span>Live Cash Balance</span>
             <button type="button" class="btn btn-sm btn-ghost" data-c-action="edit-opening" data-id="${acc.id}">
               <i data-lucide="sliders-horizontal"></i>
-              <span>${t('set_opening_btn')}</span>
+              <span>Set Opening</span>
             </button>
           </div>
         </div>
-      `;
-        }
+      `
       )
       .join('');
 
@@ -211,8 +199,8 @@
       <div class="page-header">
         <div class="page-title-row">
           <div>
-            <h1 class="page-title">${t('accounts_reports_title')}</h1>
-            <p class="page-subtitle">${t('accounts_reports_sub', { total: `<strong class="etb">${store.formatETB(summary.totalCashPosition)}</strong>` })}</p>
+            <h1 class="page-title">Accounts &amp; Reports</h1>
+            <p class="page-subtitle">Cash Accounts (Total: <strong class="etb">${store.formatETB(summary.totalCashPosition)}</strong>) &amp; Project CSV Reports</p>
           </div>
         </div>
       </div>
@@ -220,29 +208,29 @@
       <div class="grid-2">
         <section class="card">
           <div class="card-header">
-            <h2 class="card-title"><i data-lucide="landmark"></i> ${t('cash_accounts_title')}</h2>
+            <h2 class="card-title"><i data-lucide="landmark"></i> Cash Accounts</h2>
           </div>
           <div class="record-list">${accountsHtml}</div>
         </section>
 
         <section class="card">
           <div class="card-header">
-            <h2 class="card-title"><i data-lucide="file-spreadsheet"></i> ${t('project_reports_title')}</h2>
+            <h2 class="card-title"><i data-lucide="file-spreadsheet"></i> Project Reports</h2>
           </div>
           <div class="form-stack">
-            <p class="record-sub">${t('project_reports_desc')}</p>
+            <p class="record-sub">Download clean CSV spreadsheets for your projects or print a summary.</p>
             <div class="action-strip">
               <button type="button" class="btn btn-primary btn-sm" data-c-csv="project_expenses">
                 <i data-lucide="download"></i>
-                <span>${t('csv_project_expenses')}</span>
+                <span>Project Expenses (.csv)</span>
               </button>
               <button type="button" class="btn btn-secondary btn-sm" data-c-csv="client_installments">
                 <i data-lucide="download"></i>
-                <span>${t('csv_client_installments')}</span>
+                <span>Client Installments (.csv)</span>
               </button>
               <button type="button" class="btn btn-ghost btn-sm" id="c-print-btn">
                 <i data-lucide="printer"></i>
-                <span>${t('print_summary')}</span>
+                <span>Print Summary</span>
               </button>
             </div>
           </div>
@@ -269,12 +257,12 @@
       ? `
         <div class="empty-state">
           <div class="empty-state-icon"><i data-lucide="building-2"></i></div>
-          <h3>${t('no_active_projects_title')}</h3>
-          <p>${t('projects_sub')}</p>
+          <h3>No Projects Created</h3>
+          <p>Add a construction project with its Contract Value to track installments, site expenses, and true profit.</p>
           <div class="empty-actions">
             <button type="button" class="btn btn-primary" data-c-action="new-project">
               <i data-lucide="folder-plus"></i>
-              <span>${t('new_project_btn')}</span>
+              <span>New Project</span>
             </button>
           </div>
         </div>
@@ -284,31 +272,30 @@
             const m = store.getProjectMetrics(p.id);
             const pct = m.contractValue > 0 ? Math.min(100, Math.round((m.paymentsReceived / m.contractValue) * 100)) : 0;
             const colorKey = getProjectColorKey(p, idx);
-            const statusText = p.status === 'Completed' ? t('status_completed') : t('status_active');
             return `
               <div class="record-item project-card project-card-clickable project-accent-${colorKey}" data-open-project="${p.id}">
                 <div class="record-main">
                   <div class="record-info">
                     <div class="record-title">${esc(p.name)}</div>
-                    <div class="record-sub">${t('client_lbl')} ${esc(p.client)} &bull; ${esc(p.location)} &bull; ${t('started_lbl')} ${fmtDate(p.startDate)}</div>
+                    <div class="record-sub">Client: ${esc(p.client)} &bull; ${esc(p.location)} &bull; Started ${fmtDate(p.startDate)}</div>
                   </div>
                   <div class="project-card-header-right">
-                    <span class="badge project-status-pill">${esc(statusText)}</span>
+                    <span class="badge project-status-pill">${esc(p.status)}</span>
                     <button type="button" class="kebab-btn" data-kebab-toggle="${p.id}" aria-label="Project options" title="Project options">
                       <i data-lucide="more-vertical"></i>
                     </button>
                     <div class="kebab-menu hidden" id="kebab-menu-${p.id}">
                       <button type="button" class="kebab-item" data-c-action="edit-project" data-id="${p.id}">
                         <i data-lucide="pencil"></i>
-                        <span>${t('edit_project')}</span>
+                        <span>Edit Project</span>
                       </button>
                       <button type="button" class="kebab-item" data-c-action="toggle-project-status" data-id="${p.id}">
                         <i data-lucide="check-circle-2"></i>
-                        <span>${p.status === 'Completed' ? t('reopen_project') : t('mark_completed')}</span>
+                        <span>${p.status === 'Completed' ? 'Reopen Project' : 'Mark Completed'}</span>
                       </button>
                       <button type="button" class="kebab-item danger" data-c-action="delete-project" data-id="${p.id}">
                         <i data-lucide="trash-2"></i>
-                        <span>${t('delete_project')}</span>
+                        <span>Delete Project</span>
                       </button>
                     </div>
                   </div>
@@ -317,26 +304,26 @@
                   <div class="progress-fill" style="width:${pct}%"></div>
                 </div>
                 <div class="record-footer">
-                  <span class="etb">${t('contract_lbl')} <strong>${store.formatETB(m.contractValue)}</strong></span>
-                  <span class="etb">${t('receivable_lbl')} <strong>${store.formatETB(m.remainingContractReceivable)}</strong></span>
+                  <span class="etb">Contract: <strong>${store.formatETB(m.contractValue)}</strong></span>
+                  <span class="etb">Receivable: <strong>${store.formatETB(m.remainingContractReceivable)}</strong></span>
                 </div>
                 <div class="record-footer">
-                  <span class="etb">${t('received_lbl')} <strong>${store.formatETB(m.paymentsReceived)}</strong></span>
-                  <span class="etb">${t('expenses_lbl')} <strong>${store.formatETB(m.projectExpenses)}</strong></span>
-                  <span class="etb record-amount ${m.estimatedProfit >= 0 ? 'positive' : 'negative'}">${t('profit_lbl')} ${store.formatETB(m.estimatedProfit)}</span>
+                  <span class="etb">Received: <strong>${store.formatETB(m.paymentsReceived)}</strong></span>
+                  <span class="etb">Expenses: <strong>${store.formatETB(m.projectExpenses)}</strong></span>
+                  <span class="etb record-amount ${m.estimatedProfit >= 0 ? 'positive' : 'negative'}">Profit: ${store.formatETB(m.estimatedProfit)}</span>
                 </div>
                 <div class="record-actions">
                   <button type="button" class="btn btn-sm btn-primary" data-c-action="view-project" data-id="${p.id}">
                     <i data-lucide="bar-chart-3"></i>
-                    <span>${t('btn_breakdown')}</span>
+                    <span>Breakdown</span>
                   </button>
                   <button type="button" class="btn btn-sm btn-secondary" data-c-action="new-expense" data-project="${p.id}">
                     <i data-lucide="minus-circle"></i>
-                    <span>${t('btn_plus_expense')}</span>
+                    <span>+ Expense</span>
                   </button>
                   <button type="button" class="btn btn-sm btn-secondary" data-c-action="new-installment" data-project="${p.id}">
                     <i data-lucide="plus-circle"></i>
-                    <span>${t('btn_plus_installment')}</span>
+                    <span>+ Installment</span>
                   </button>
                 </div>
               </div>
@@ -348,12 +335,12 @@
       <div class="page-header">
         <div class="page-title-row">
           <div>
-            <h1 class="page-title">${t('projects_title')}</h1>
-            <p class="page-subtitle">${t('projects_sub')}</p>
+            <h1 class="page-title">Projects</h1>
+            <p class="page-subtitle">Tap any project to view its ledger &amp; log expenses</p>
           </div>
           <button type="button" class="btn btn-primary" data-c-action="new-project">
             <i data-lucide="folder-plus"></i>
-            <span>${t('new_project_btn')}</span>
+            <span>New Project</span>
           </button>
         </div>
       </div>
@@ -448,8 +435,8 @@
       ? `
         <div class="empty-state">
           <div class="empty-state-icon"><i data-lucide="receipt"></i></div>
-          <h3>${t('no_project_tx_title')}</h3>
-          <p>${t('no_project_tx_desc', { name: esc(p.name) })}</p>
+          <h3>No Entries for This Project Yet</h3>
+          <p>Tap + Expense or + Installment above to record activity for ${esc(p.name)}.</p>
         </div>
       `
       : filtered
@@ -469,14 +456,14 @@
                 </div>
                 <div class="record-footer">
                   <div class="record-actions">
-                    <span class="badge ${e.kind === 'installment' ? 'badge-success' : 'badge-neutral'}">${e.kind === 'installment' ? t('badge_installment') : t('badge_expense')}</span>
+                    <span class="badge ${e.kind === 'installment' ? 'badge-success' : 'badge-neutral'}">${e.kind === 'installment' ? 'Installment' : 'Expense'}</span>
                     ${isVoid ? '<span class="badge badge-danger">VOID</span>' : ''}
                   </div>
                   ${
                     !isVoid
                       ? `<button type="button" class="btn btn-sm btn-danger" data-c-action="void-entry" data-collection="${e.collection}" data-id="${e.id}">
                           <i data-lucide="ban"></i>
-                          <span>${t('void_btn')}</span>
+                          <span>Void</span>
                         </button>`
                       : ''
                   }
@@ -486,31 +473,30 @@
           })
           .join('');
 
-    const statusText = p.status === 'Completed' ? t('status_completed') : t('status_active');
     container.innerHTML = `
       <div class="page-header">
         <div class="project-detail-top">
           <button type="button" class="btn btn-ghost btn-sm" id="btn-back-projects">
             <i data-lucide="arrow-left"></i>
-            <span>${t('back_to_projects')}</span>
+            <span>Projects</span>
           </button>
           <div class="project-card-header-right">
-            <span class="badge project-status-pill project-accent-${colorKey}">${esc(statusText)}</span>
+            <span class="badge project-status-pill project-accent-${colorKey}">${esc(p.status)}</span>
             <button type="button" class="kebab-btn" data-kebab-toggle="${p.id}" aria-label="Project options" title="Project options">
               <i data-lucide="more-vertical"></i>
             </button>
             <div class="kebab-menu hidden" id="kebab-menu-${p.id}">
               <button type="button" class="kebab-item" data-c-action="edit-project" data-id="${p.id}">
                 <i data-lucide="pencil"></i>
-                <span>${t('edit_project')}</span>
+                <span>Edit Project</span>
               </button>
               <button type="button" class="kebab-item" data-c-action="toggle-project-status" data-id="${p.id}">
                 <i data-lucide="check-circle-2"></i>
-                <span>${p.status === 'Completed' ? t('reopen_project') : t('mark_completed')}</span>
+                <span>${p.status === 'Completed' ? 'Reopen Project' : 'Mark Completed'}</span>
               </button>
               <button type="button" class="kebab-item danger" data-c-action="delete-project" data-id="${p.id}">
                 <i data-lucide="trash-2"></i>
-                <span>${t('delete_project')}</span>
+                <span>Delete Project</span>
               </button>
             </div>
           </div>
@@ -519,25 +505,25 @@
         <div class="record-item project-card project-accent-${colorKey}">
           <div class="record-info">
             <h1 class="page-title" style="color:var(--proj-accent);">${esc(p.name)}</h1>
-            <p class="page-subtitle">${t('client_lbl')} ${esc(p.client)}${p.location ? ' &bull; ' + esc(p.location) : ''}</p>
+            <p class="page-subtitle">Client: ${esc(p.client)}${p.location ? ' &bull; ' + esc(p.location) : ''}</p>
           </div>
           <div class="action-strip" style="margin-top:6px;">
             <button type="button" class="btn btn-primary" data-c-action="new-expense" data-project="${p.id}">
               <i data-lucide="minus-circle"></i>
-              <span>${t('btn_plus_expense')}</span>
+              <span>+ Expense</span>
             </button>
             <button type="button" class="btn btn-secondary" data-c-action="new-installment" data-project="${p.id}">
               <i data-lucide="plus-circle"></i>
-              <span>${t('btn_plus_installment')}</span>
+              <span>+ Installment</span>
             </button>
           </div>
         </div>
       </div>
 
       <div class="filter-pills" role="tablist" aria-label="Filter project transactions">
-        <button type="button" class="filter-pill ${detailFilterType === 'all' ? 'active' : ''}" data-detail-pill="all">${t('filter_all')}</button>
-        <button type="button" class="filter-pill ${detailFilterType === 'expense' ? 'active' : ''}" data-detail-pill="expense">${t('filter_expenses')}</button>
-        <button type="button" class="filter-pill ${detailFilterType === 'installment' ? 'active' : ''}" data-detail-pill="installment">${t('filter_installments')}</button>
+        <button type="button" class="filter-pill ${detailFilterType === 'all' ? 'active' : ''}" data-detail-pill="all">All</button>
+        <button type="button" class="filter-pill ${detailFilterType === 'expense' ? 'active' : ''}" data-detail-pill="expense">Expenses</button>
+        <button type="button" class="filter-pill ${detailFilterType === 'installment' ? 'active' : ''}" data-detail-pill="installment">Installments</button>
       </div>
 
       <div class="record-list">${ledgerHtml}</div>
@@ -646,8 +632,8 @@
       ? `
         <div class="empty-state">
           <div class="empty-state-icon"><i data-lucide="receipt"></i></div>
-          <h3>${t('no_tx_title')}</h3>
-          <p>${t('no_tx_desc')}</p>
+          <h3>No Transactions Yet</h3>
+          <p>Open the Projects tab to log your first expense or client installment.</p>
         </div>
       `
       : filtered
@@ -674,7 +660,7 @@
                     !isVoid
                       ? `<button type="button" class="btn btn-sm btn-danger" data-c-action="void-entry" data-collection="${e.collection}" data-id="${e.id}">
                           <i data-lucide="ban"></i>
-                          <span>${t('void_btn')}</span>
+                          <span>Void</span>
                         </button>`
                       : ''
                   }
@@ -688,16 +674,16 @@
       <div class="page-header">
         <div class="page-title-row">
           <div>
-            <h1 class="page-title">${t('payments_expenses_title')}</h1>
-            <p class="page-subtitle">${t('payments_expenses_sub')}</p>
+            <h1 class="page-title">Payments &amp; Expenses</h1>
+            <p class="page-subtitle">Most recent transactions across all projects</p>
           </div>
         </div>
       </div>
 
       <div class="filter-pills" role="tablist" aria-label="Filter transactions">
-        <button type="button" class="filter-pill ${ledgerFilterType === 'all' ? 'active' : ''}" data-ledger-pill="all">${t('filter_all')}</button>
-        <button type="button" class="filter-pill ${ledgerFilterType === 'expense' ? 'active' : ''}" data-ledger-pill="expense">${t('filter_expenses')}</button>
-        <button type="button" class="filter-pill ${ledgerFilterType === 'installment' ? 'active' : ''}" data-ledger-pill="installment">${t('filter_installments')}</button>
+        <button type="button" class="filter-pill ${ledgerFilterType === 'all' ? 'active' : ''}" data-ledger-pill="all">All</button>
+        <button type="button" class="filter-pill ${ledgerFilterType === 'expense' ? 'active' : ''}" data-ledger-pill="expense">Expenses</button>
+        <button type="button" class="filter-pill ${ledgerFilterType === 'installment' ? 'active' : ''}" data-ledger-pill="installment">Installments</button>
       </div>
 
       <div class="record-list">${listHtml}</div>
@@ -768,28 +754,28 @@
     const defaultColor = PROJECT_COLORS[store.getState().contractor.projects.length % PROJECT_COLORS.length].key;
     let selectedColor = defaultColor;
 
-    app.openModal(t('new_project_modal'), `
+    app.openModal('New Construction Project', `
       <form id="c-project-form" class="form-stack">
         <div class="form-group">
-          <label class="form-label" for="p-name">${t('project_name_label')}</label>
-          <input id="p-name" class="form-control" type="text" required placeholder="${t('project_name_ph')}" />
+          <label class="form-label" for="p-name">Project Name</label>
+          <input id="p-name" class="form-control" type="text" required placeholder="Enter project name" />
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label" for="p-client">${t('client_name_label')}</label>
-            <input id="p-client" class="form-control" type="text" required placeholder="${t('client_name_ph')}" />
+            <label class="form-label" for="p-client">Client Name</label>
+            <input id="p-client" class="form-control" type="text" required placeholder="Enter client name" />
           </div>
           <div class="form-group">
-            <label class="form-label" for="p-location">${t('site_location_label')}</label>
-            <input id="p-location" class="form-control" type="text" placeholder="${t('site_location_ph')}" />
+            <label class="form-label" for="p-location">Site Location</label>
+            <input id="p-location" class="form-control" type="text" placeholder="Enter site location" />
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label" for="p-contract">${t('contract_value_label')}</label>
+          <label class="form-label" for="p-contract">Contract Value (ETB)</label>
           <input id="p-contract" class="form-control etb" type="text" inputmode="decimal" required placeholder="0.00" />
         </div>
         <div class="form-group">
-          <label class="form-label">${t('card_accent_color')}</label>
+          <label class="form-label">Card Accent Color</label>
           <div class="color-dot-picker" role="radiogroup" aria-label="Project Card Accent Color">
             ${PROJECT_COLORS.map(
               (c) => `<button type="button" class="color-dot-btn project-accent-${c.key} ${c.key === defaultColor ? 'selected' : ''}" data-color-key="${c.key}" title="${c.label}" aria-label="${c.label}"></button>`
@@ -797,10 +783,10 @@
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">${t('start_date_ec')}</label>
+          <label class="form-label">Start Date (Ethiopian Calendar)</label>
           <div id="p-date-picker"></div>
         </div>
-        <button type="submit" class="btn btn-primary btn-block">${t('create_project_btn')}</button>
+        <button type="submit" class="btn btn-primary btn-block">Create Project</button>
       </form>
     `);
 
@@ -837,44 +823,44 @@
     const p = projects[idx];
     let selectedColor = getProjectColorKey(p, idx);
 
-    app.openModal(t('edit_project_modal'), `
+    app.openModal('Edit Project', `
       <form id="c-edit-project-form" class="form-stack">
         <div class="form-group">
-          <label class="form-label" for="ep-name">${t('project_name_label')}</label>
+          <label class="form-label" for="ep-name">Project Name / Site Title</label>
           <input id="ep-name" class="form-control" type="text" value="${esc(p.name)}" required />
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label" for="ep-client">${t('client_name_label')}</label>
+            <label class="form-label" for="ep-client">Client Name</label>
             <input id="ep-client" class="form-control" type="text" value="${esc(p.client)}" required />
           </div>
           <div class="form-group">
-            <label class="form-label" for="ep-location">${t('site_location_label')}</label>
+            <label class="form-label" for="ep-location">Site Location</label>
             <input id="ep-location" class="form-control" type="text" value="${esc(p.location)}" />
           </div>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label" for="ep-contract">${t('contract_value_label')}</label>
+            <label class="form-label" for="ep-contract">Agreed Contract Amount (ETB)</label>
             <input id="ep-contract" class="form-control etb" type="text" inputmode="decimal" value="${store.formatNumber(p.contractValue)}" required />
           </div>
           <div class="form-group">
-            <label class="form-label" for="ep-status">${t('status_label')}</label>
+            <label class="form-label" for="ep-status">Status</label>
             <select id="ep-status" class="form-control">
-              <option value="Active" ${p.status === 'Active' ? 'selected' : ''}>${t('status_active')}</option>
-              <option value="Completed" ${p.status === 'Completed' ? 'selected' : ''}>${t('status_completed')}</option>
+              <option value="Active" ${p.status === 'Active' ? 'selected' : ''}>Active</option>
+              <option value="Completed" ${p.status === 'Completed' ? 'selected' : ''}>Completed</option>
             </select>
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">${t('card_accent_color')}</label>
+          <label class="form-label">Card Accent Color</label>
           <div class="color-dot-picker" role="radiogroup" aria-label="Project Card Accent Color">
             ${PROJECT_COLORS.map(
               (c) => `<button type="button" class="color-dot-btn project-accent-${c.key} ${c.key === selectedColor ? 'selected' : ''}" data-color-key="${c.key}" title="${c.label}" aria-label="${c.label}"></button>`
             ).join('')}
           </div>
         </div>
-        <button type="submit" class="btn btn-primary btn-block">${t('save_changes_btn')}</button>
+        <button type="submit" class="btn btn-primary btn-block">Save Changes</button>
       </form>
     `);
 
@@ -907,13 +893,13 @@
     const p = store.getState().contractor.projects.find((x) => x.id === projectId);
     if (!p) return;
 
-    app.openModal(t('delete_project_modal'), `
+    app.openModal('Delete Project', `
       <div class="form-stack">
         <div class="callout callout-warning">
           <i data-lucide="alert-triangle"></i>
-          <span>${t('delete_project_confirm', { name: `<strong>${esc(p.name)}</strong>` })}</span>
+          <span>Delete <strong>${esc(p.name)}</strong>? This will remove the project and its linked entries.</span>
         </div>
-        <button type="button" class="btn btn-danger btn-block" id="confirm-delete-project">${t('yes_delete_project')}</button>
+        <button type="button" class="btn btn-danger btn-block" id="confirm-delete-project">Yes, Delete Project</button>
       </div>
     `);
 
@@ -937,41 +923,41 @@
     const todayEC = global.EthioCal ? global.EthioCal.formatEC(store.todayISO()) : store.todayISO();
     const defaultAccount = state.contractor.accounts.find((a) => a.id === 'acc_cbe') || state.contractor.accounts[0];
 
-    app.openModal(`${t('btn_plus_installment')} — ${project.name}`, `
+    app.openModal(`+ Installment — ${project.name}`, `
       <form id="c-inst-form" class="form-stack">
         <input type="hidden" id="i-project" value="${project.id}" />
         <div class="callout callout-accent">
           <i data-lucide="user"></i>
-          <div>${t('client_lbl')} <strong>${esc(project.client)}</strong> &bull; ${esc(todayEC)}</div>
+          <div>Client: <strong>${esc(project.client)}</strong> &bull; ${esc(todayEC)}</div>
         </div>
         <div class="form-group">
-          <label class="form-label" for="i-amount">${t('amount_received_etb_label')}</label>
+          <label class="form-label" for="i-amount">Amount Received (ETB)</label>
           <input id="i-amount" class="form-control etb etb-hero-input" type="text" inputmode="decimal" required placeholder="0.00" autofocus />
         </div>
         <details class="optional-details">
-          <summary>${t('optional_acc_date_ref')}</summary>
+          <summary>Optional: Account, Date &amp; Reference</summary>
           <div class="form-stack" style="margin-top:10px;">
             <div class="form-group">
-              <label class="form-label" for="i-account">${t('deposit_account')}</label>
+              <label class="form-label" for="i-account">Deposit Account</label>
               <select id="i-account" class="form-control">
-                ${state.contractor.accounts.map((a) => `<option value="${a.id}" ${a.id === defaultAccount.id ? 'selected' : ''}>${esc(a.id === 'acc_cash' ? t('acc_cash_on_hand') : a.name)}</option>`).join('')}
+                ${state.contractor.accounts.map((a) => `<option value="${a.id}" ${a.id === defaultAccount.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}
               </select>
             </div>
             <div class="form-group">
-              <label class="form-label">${t('receipt_date_ec_label')}</label>
+              <label class="form-label">Receipt Date (Ethiopian Calendar)</label>
               <div id="i-date-picker"></div>
             </div>
             <div class="form-group">
-              <label class="form-label" for="i-ref">${t('bank_ref_label')}</label>
-              <input id="i-ref" class="form-control" type="text" placeholder="${t('bank_ref_ph')}" />
+              <label class="form-label" for="i-ref">Bank / Receipt Ref</label>
+              <input id="i-ref" class="form-control" type="text" placeholder="Bank or receipt reference" />
             </div>
             <div class="form-group">
-              <label class="form-label" for="i-note">${t('milestone_note_label')}</label>
-              <input id="i-note" class="form-control" type="text" placeholder="${t('milestone_note_ph')}" />
+              <label class="form-label" for="i-note">Milestone / Note</label>
+              <input id="i-note" class="form-control" type="text" placeholder="Payment milestone or note" />
             </div>
           </div>
         </details>
-        <button type="submit" class="btn btn-primary btn-block">${t('save_installment_btn')}</button>
+        <button type="submit" class="btn btn-primary btn-block">Save Client Installment</button>
       </form>
     `);
 
@@ -1006,45 +992,45 @@
     const defaultAccount = state.contractor.accounts.find((a) => a.id === 'acc_cash') || state.contractor.accounts[0];
     const payees = store.getProjectPayees(project.id);
 
-    app.openModal(`${t('btn_plus_expense')} — ${project.name}`, `
+    app.openModal(`+ Expense — ${project.name}`, `
       <form id="c-exp-form" class="form-stack">
         <input type="hidden" id="e-project" value="${project.id}" />
-        <div class="record-sub">${esc(todayEC)} &bull; ${t('default_account_lbl')} ${esc(defaultAccount.id === 'acc_cash' ? t('acc_cash_on_hand') : defaultAccount.name)}</div>
+        <div class="record-sub">${esc(todayEC)} &bull; Default Account: ${esc(defaultAccount.name)}</div>
         <div class="form-group">
-          <label class="form-label" for="e-payee">${t('paid_to_label')}</label>
-          <input id="e-payee" class="form-control" type="text" list="e-payee-list" required placeholder="${t('paid_to_ph')}" autocomplete="off" autofocus />
+          <label class="form-label" for="e-payee">Paid To (Person / Payee Name)</label>
+          <input id="e-payee" class="form-control" type="text" list="e-payee-list" required placeholder="Enter person or supplier name" autocomplete="off" autofocus />
           <datalist id="e-payee-list">
             ${payees.map((name) => `<option value="${esc(name)}"></option>`).join('')}
           </datalist>
         </div>
         <div class="form-group">
-          <label class="form-label" for="e-amount">${t('amount_etb_label')}</label>
+          <label class="form-label" for="e-amount">Amount (ETB)</label>
           <input id="e-amount" class="form-control etb etb-hero-input" type="text" inputmode="decimal" required placeholder="0.00" />
         </div>
         <details class="optional-details">
-          <summary>${t('optional_cat_acc_date')}</summary>
+          <summary>Optional: Category, Account &amp; Date</summary>
           <div class="form-stack" style="margin-top:10px;">
             <div class="form-row">
               <div class="form-group">
-                <label class="form-label" for="e-cat">${t('expense_category_label')}</label>
+                <label class="form-label" for="e-cat">Expense Category</label>
                 <select id="e-cat" class="form-control">
                   ${EXPENSE_CATEGORIES.map((c) => `<option value="${c}">${c}</option>`).join('')}
                 </select>
               </div>
               <div class="form-group">
-                <label class="form-label" for="e-account">${t('paid_from_account')}</label>
+                <label class="form-label" for="e-account">Paid From Account</label>
                 <select id="e-account" class="form-control">
-                  ${state.contractor.accounts.map((a) => `<option value="${a.id}" ${a.id === defaultAccount.id ? 'selected' : ''}>${esc(a.id === 'acc_cash' ? t('acc_cash_on_hand') : a.name)}</option>`).join('')}
+                  ${state.contractor.accounts.map((a) => `<option value="${a.id}" ${a.id === defaultAccount.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}
                 </select>
               </div>
             </div>
             <div class="form-group">
-              <label class="form-label">${t('date_ec_label')}</label>
+              <label class="form-label">Date (Ethiopian Calendar)</label>
               <div id="e-date-picker"></div>
             </div>
           </div>
         </details>
-        <button type="submit" class="btn btn-primary btn-block">${t('save_expense_btn')}</button>
+        <button type="submit" class="btn btn-primary btn-block">Save Expense</button>
       </form>
     `);
 
@@ -1193,15 +1179,14 @@
     const acc = store.getState().contractor.accounts.find((a) => a.id === accountId);
     if (!acc) return;
 
-    const accLabel = acc.id === 'acc_cash' ? t('acc_cash_on_hand') : acc.name;
-    app.openModal(t('opening_balance_title', { name: accLabel }), `
+    app.openModal(`Opening Balance — ${acc.name}`, `
       <form id="c-open-bal-form" class="form-stack">
         <div class="form-group">
-          <label class="form-label" for="ob-val">${t('opening_balance_etb')}</label>
+          <label class="form-label" for="ob-val">Opening Balance (ETB)</label>
           <input id="ob-val" class="form-control etb" type="text" inputmode="decimal" value="${store.formatNumber(acc.openingBalance)}" required />
-          <span class="form-hint">${t('opening_balance_hint')}</span>
+          <span class="form-hint">Set your starting real-world bank or cash balance before recording new transactions.</span>
         </div>
-        <button type="submit" class="btn btn-primary btn-block">${t('update_opening_btn')}</button>
+        <button type="submit" class="btn btn-primary btn-block">Update Opening Balance</button>
       </form>
     `);
 
@@ -1216,17 +1201,17 @@
   }
 
   function openVoidModal(store, app, collection, id) {
-    app.openModal(t('void_tx_title'), `
+    app.openModal('Void Transaction', `
       <form id="c-void-form" class="form-stack">
         <div class="callout callout-warning">
           <i data-lucide="alert-triangle"></i>
-          <span>${t('void_tx_warn')}</span>
+          <span>Posted financial records cannot be silently deleted. Voiding reverses its effect on balances and logs a permanent Audit Trail entry.</span>
         </div>
         <div class="form-group">
-          <label class="form-label" for="void-reason">${t('void_reason_label')}</label>
-          <input id="void-reason" class="form-control" type="text" required placeholder="${t('void_reason_ph')}" />
+          <label class="form-label" for="void-reason">Reason for Voiding</label>
+          <input id="void-reason" class="form-control" type="text" required placeholder="Enter reason for voiding" />
         </div>
-        <button type="submit" class="btn btn-danger btn-block">${t('confirm_void_btn')}</button>
+        <button type="submit" class="btn btn-danger btn-block">Confirm Void Entry</button>
       </form>
     `);
 

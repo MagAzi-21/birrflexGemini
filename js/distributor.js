@@ -3,10 +3,6 @@
 
   const PAYMENT_METHODS = ['Cash', 'Telebirr', 'Bank Transfer', 'Credit'];
 
-  function t(key, vars) {
-    return global.BirrFlexI18n ? global.BirrFlexI18n.t(key, vars) : key;
-  }
-
   function esc(str) {
     return String(str || '')
       .replace(/&/g, '&amp;')
@@ -21,10 +17,10 @@
 
   function getNavItems() {
     return [
-      { id: 'dashboard', label: t('nav_dashboard'), icon: 'layout-dashboard' },
-      { id: 'inventory', label: t('nav_inventory_pos'), icon: 'boxes' },
-      { id: 'orders', label: t('nav_orders_deliveries'), icon: 'shopping-cart' },
-      { id: 'credit', label: t('nav_customers_ledger'), icon: 'credit-card' }
+      { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+      { id: 'inventory', label: 'Inventory & POs', icon: 'boxes' },
+      { id: 'orders', label: 'Orders & Deliveries', icon: 'shopping-cart' },
+      { id: 'credit', label: 'Customers & Ledger', icon: 'credit-card' }
     ];
   }
 
@@ -47,15 +43,15 @@
       <div class="action-strip">
         <button type="button" class="btn btn-primary" data-d-action="new-order" ${!hasProducts ? 'disabled title="Add a product first"' : ''}>
           <i data-lucide="shopping-bag"></i>
-          <span>${t('dist_new_order')}</span>
+          <span>New Order</span>
         </button>
         <button type="button" class="btn btn-secondary" data-d-action="new-po" ${!hasProducts ? 'disabled title="Add a product first"' : ''}>
           <i data-lucide="truck"></i>
-          <span>${t('dist_factory_po')}</span>
+          <span>Factory PO</span>
         </button>
         <button type="button" class="btn btn-ghost" data-d-action="new-product">
           <i data-lucide="package-plus"></i>
-          <span>${t('dist_add_product')}</span>
+          <span>Add Product</span>
         </button>
       </div>
     `;
@@ -151,17 +147,13 @@
             })
             .join('');
 
-    const delCountText = summary.pendingDeliveryOrdersCount === 1
-      ? t('pending_deliveries_count_one', { n: summary.pendingDeliveryOrdersCount })
-      : t('pending_deliveries_count_many', { n: summary.pendingDeliveryOrdersCount });
-
     container.innerHTML = `
       <div class="page-header">
         <div class="dash-greeting-card">
-          <h1 class="page-title">${userName ? t('welcome_back_name', { name: esc(userName) }) : t('welcome_back')}</h1>
+          <h1 class="page-title">${userName ? `Welcome back, ${esc(userName)}` : 'Welcome back'}</h1>
           <div class="dash-greeting-meta">
             <span class="badge badge-accent">${esc(todayEC)}</span>
-            <span class="page-subtitle">${delCountText}</span>
+            <span class="page-subtitle">${summary.pendingDeliveryOrdersCount} pending deliver${summary.pendingDeliveryOrdersCount === 1 ? 'y' : 'ies'}</span>
           </div>
         </div>
         ${renderActionStrip(store)}
@@ -172,12 +164,12 @@
           ? `
           <div class="empty-state" style="margin-bottom:16px;">
             <div class="empty-state-icon"><i data-lucide="package"></i></div>
-            <h3>${t('dist_no_products_title')}</h3>
-            <p>${t('dist_no_products_desc')}</p>
+            <h3>No Wholesale Products Yet</h3>
+            <p>Add your FMCG carton products to start tracking Available Stock, Factory POs, Deliveries, and Customer Credit.</p>
             <div class="empty-actions">
               <button type="button" class="btn btn-primary" data-d-action="new-product">
                 <i data-lucide="package-plus"></i>
-                <span>${t('dist_add_first_product')}</span>
+                <span>Add First Product</span>
               </button>
             </div>
           </div>
@@ -188,7 +180,7 @@
       <div class="kpi-grid">
         <div class="kpi-card highlight">
           <div class="kpi-top">
-            <span class="kpi-label">${t('dist_stock_value')}</span>
+            <span class="kpi-label">Available Stock Value</span>
             <span class="kpi-icon"><i data-lucide="boxes"></i></span>
           </div>
           <div class="kpi-value etb">${store.formatETB(summary.inventoryCostValue)}</div>
@@ -197,45 +189,45 @@
 
         <div class="kpi-card">
           <div class="kpi-top">
-            <span class="kpi-label">${t('dist_pending_deliveries')}</span>
+            <span class="kpi-label">Pending Deliveries</span>
             <span class="kpi-icon"><i data-lucide="clock"></i></span>
           </div>
           <div class="kpi-value tabular">${store.formatNumber(summary.pendingDeliveryCartons)} Cartons</div>
-          <div class="kpi-meta">${summary.pendingDeliveryOrdersCount} open &bull; Incoming POs: ${store.formatNumber(summary.totalPendingIncoming)}</div>
+          <div class="kpi-meta">Across ${summary.pendingDeliveryOrdersCount} open order(s) &bull; Incoming POs: ${store.formatNumber(summary.totalPendingIncoming)}</div>
         </div>
 
         <div class="kpi-card">
           <div class="kpi-top">
-            <span class="kpi-label">${t('dist_ec_month_sales')}</span>
+            <span class="kpi-label">Ethiopian Month Sales</span>
             <span class="kpi-icon"><i data-lucide="trending-up"></i></span>
           </div>
           <div class="kpi-value etb">${store.formatETB(summary.monthlySalesValue)}</div>
-          <div class="kpi-meta etb">Today: ${store.formatETB(summary.dailySalesValue)} &bull; Collected: ${store.formatETB(summary.totalCollected)}</div>
+          <div class="kpi-meta etb">Today: ${store.formatETB(summary.dailySalesValue)} &bull; Cash Collected: ${store.formatETB(summary.totalCollected)}</div>
         </div>
 
         <div class="kpi-card">
           <div class="kpi-top">
-            <span class="kpi-label">${t('dist_credit_payables')}</span>
+            <span class="kpi-label">Credit &amp; Payables</span>
             <span class="kpi-icon"><i data-lucide="credit-card"></i></span>
           </div>
           <div class="kpi-value etb">${store.formatETB(summary.totalOutstandingCredit)}</div>
-          <div class="kpi-meta etb">Receivables &bull; Payables: ${store.formatETB(summary.supplierPayables)}</div>
+          <div class="kpi-meta etb">Customer Receivables &bull; Supplier Payables: ${store.formatETB(summary.supplierPayables)}</div>
         </div>
       </div>
 
       <div class="grid-2">
         <section class="card">
           <div class="card-header">
-            <h2 class="card-title"><i data-lucide="package-check"></i> ${t('dist_pending_queue')}</h2>
-            <button type="button" class="btn btn-sm btn-ghost" data-nav-view="orders">${t('nav_orders_deliveries')}</button>
+            <h2 class="card-title"><i data-lucide="package-check"></i> Pending Deliveries Queue</h2>
+            <button type="button" class="btn btn-sm btn-ghost" data-nav-view="orders">All Orders</button>
           </div>
           <div class="record-list">${pendingDeliveriesHtml}</div>
         </section>
 
         <section class="card">
           <div class="card-header">
-            <h2 class="card-title"><i data-lucide="truck"></i> ${t('dist_open_pos')}</h2>
-            <button type="button" class="btn btn-sm btn-ghost" data-nav-view="inventory">${t('nav_inventory_pos')}</button>
+            <h2 class="card-title"><i data-lucide="truck"></i> Open Factory Purchase Orders</h2>
+            <button type="button" class="btn btn-sm btn-ghost" data-nav-view="inventory">Stock &amp; POs</button>
           </div>
           <div class="record-list">${openPOsHtml}</div>
         </section>
@@ -243,7 +235,7 @@
 
       <section class="card" style="margin-top:14px;">
         <div class="card-header">
-          <h2 class="card-title"><i data-lucide="alert-triangle"></i> ${t('dist_low_stock')}</h2>
+          <h2 class="card-title"><i data-lucide="alert-triangle"></i> Low-Stock Alerts</h2>
         </div>
         <div class="record-list">${lowStockHtml}</div>
       </section>

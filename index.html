@@ -222,19 +222,13 @@
       <div class="sidebar-footer">
         <button type="button" class="nav-item" data-view="settings" id="sidebar-settings-btn">
           <i data-lucide="settings"></i>
-          <span data-i18n="nav_settings_backup">Settings &amp; Backup</span>
+          <span>Settings &amp; Backup</span>
         </button>
-        <div class="sidebar-controls-row">
-          <select id="lang-select-desktop" class="lang-select" aria-label="Language">
-            <option value="en">EN</option>
-            <option value="am">አማ</option>
-          </select>
-          <button type="button" class="theme-toggle-btn" id="theme-toggle-desktop" aria-label="Toggle Dark Mode">
-            <i data-lucide="moon" class="theme-icon-light"></i>
-            <i data-lucide="sun" class="theme-icon-dark"></i>
-            <span class="theme-label-text" data-i18n="dark_mode">Dark Mode</span>
-          </button>
-        </div>
+        <button type="button" class="theme-toggle-btn" id="theme-toggle-desktop" aria-label="Toggle Dark Mode">
+          <i data-lucide="moon" class="theme-icon-light"></i>
+          <i data-lucide="sun" class="theme-icon-dark"></i>
+          <span class="theme-label-text">Dark Mode</span>
+        </button>
       </div>
     </aside>
 
@@ -250,10 +244,6 @@
         </div>
 
         <div class="topbar-right">
-          <select id="lang-select-mobile" class="lang-select" aria-label="Language">
-            <option value="en">EN</option>
-            <option value="am">አማ</option>
-          </select>
           <button type="button" class="icon-btn" id="theme-toggle-mobile" aria-label="Toggle Dark Mode"
             title="Toggle Theme">
             <i data-lucide="moon" class="theme-icon-light"></i>
@@ -291,7 +281,6 @@
   <input type="file" id="restore-json-input" accept="application/json,.json" class="hidden" />
 
   <!-- Application Scripts -->
-  <script src="./js/i18n.js" defer></script>
   <script src="./js/ethiopian-calendar.js" defer></script>
   <script src="./js/store.js" defer></script>
   <script src="./js/contractor.js" defer></script>

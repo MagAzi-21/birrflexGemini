@@ -101,15 +101,11 @@
     document.getElementById('modal-body').innerHTML = '';
   }
 
-  function t(key, vars) {
-    return global.BirrFlexI18n ? global.BirrFlexI18n.t(key, vars) : key;
-  }
-
   function applyTheme(theme) {
     document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light';
     const label = document.querySelector('.theme-label-text');
     if (label) {
-      label.textContent = theme === 'dark' ? t('light_mode') : t('dark_mode');
+      label.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
     }
   }
 
@@ -126,13 +122,14 @@
     const state = global.BirrFlexStore.getState();
     const active = state.settings.activeWorkspace === 'distributor' ? 'distributor' : 'contractor';
     const profileName = state.settings.profileName || '';
-    const shortLabel = active === 'distributor' ? t('ws_business_finance') : t('ws_project_finance');
+    const shortLabel = active === 'distributor' ? 'Business Finance' : 'Project Finance';
     const iconName = active === 'distributor' ? 'package' : 'hard-hat';
 
-    const deskBadge = document.getElementById('desktop-workspace-badge');
-    if (deskBadge) {
-      deskBadge.innerHTML = `<i data-lucide="${iconName}"></i><span class="ws-mode-label">${shortLabel}</span>`;
-    }
+    ['desktop-workspace-badge', 'mobile-workspace-badge'].forEach((id) => {
+      const badge = document.getElementById(id);
+      if (!badge) return;
+      badge.innerHTML = `<i data-lucide="${iconName}"></i><span class="ws-mode-label">${shortLabel}</span>`;
+    });
 
     const deskProf = document.getElementById('desktop-profile-badge');
     if (deskProf) {
@@ -141,11 +138,11 @@
       if (nameSpan) nameSpan.textContent = profileName;
     }
 
-    const lang = global.BirrFlexI18n ? global.BirrFlexI18n.getLang() : 'en';
-    ['lang-select-mobile', 'lang-select-desktop'].forEach((id) => {
-      const sel = document.getElementById(id);
-      if (sel) sel.value = lang;
-    });
+    const mobProf = document.getElementById('mobile-profile-badge');
+    if (mobProf) {
+      mobProf.classList.toggle('hidden', !profileName);
+      mobProf.textContent = profileName;
+    }
   }
 
   function renderNav() {
@@ -168,7 +165,7 @@
       )
       .join('');
 
-    const mobileItems = items.concat([{ id: 'settings', label: t('nav_settings'), icon: 'settings' }]);
+    const mobileItems = items.concat([{ id: 'settings', label: 'Settings', icon: 'settings' }]);
     bottomNav.innerHTML = mobileItems
       .map(
         (it) => `
@@ -225,8 +222,8 @@
       <div class="page-header">
         <div class="page-title-row">
           <div>
-            <h1 class="page-title">${t('settings_title')}</h1>
-            <p class="page-subtitle">${t('settings_sub')}</p>
+            <h1 class="page-title">Settings, Backup &amp; Data Safety</h1>
+            <p class="page-subtitle">Workspace lock, JSON backup/restore, CSV spreadsheets, and immutable Audit Trail</p>
           </div>
         </div>
       </div>
@@ -234,29 +231,29 @@
       <div class="grid-2">
         <section class="card">
           <div class="card-header">
-            <h2 class="card-title"><i data-lucide="user-check"></i> ${t('profile_security_title')}</h2>
+            <h2 class="card-title"><i data-lucide="user-check"></i> Profile &amp; Security Lock</h2>
           </div>
           <div class="form-stack">
             <div class="form-group">
-              <label class="form-label" for="s-profile-name">${t('profile_name_label')}</label>
+              <label class="form-label" for="s-profile-name">Profile Name</label>
               <div style="display:flex; gap:8px;">
-                <input id="s-profile-name" class="form-control" type="text" value="${esc(profileName)}" placeholder="${t('profile_name_ph')}" />
-                <button type="button" class="btn btn-secondary" id="s-save-name-btn">${t('save_btn')}</button>
+                <input id="s-profile-name" class="form-control" type="text" value="${esc(profileName)}" placeholder="Your name" />
+                <button type="button" class="btn btn-secondary" id="s-save-name-btn">Save</button>
               </div>
             </div>
             <div class="record-item">
               <div class="record-main">
                 <div class="record-info">
-                  <div class="record-title">${t('pattern_lock_title')}</div>
-                  <div class="record-sub">${patternEnabled ? t('pattern_enabled_sub') : t('pattern_disabled_sub')}</div>
+                  <div class="record-title">3&times;3 Pattern Lock</div>
+                  <div class="record-sub">${patternEnabled ? 'Enabled on app launch' : 'Disabled'}</div>
                 </div>
                 <div class="record-actions">
                   <button type="button" class="btn btn-sm btn-primary" id="s-pattern-set-btn">
-                    ${patternEnabled ? t('change_pattern') : t('enable_pattern')}
+                    ${patternEnabled ? 'Change Pattern' : 'Enable Pattern Lock'}
                   </button>
                   ${
                     patternEnabled
-                      ? `<button type="button" class="btn btn-sm btn-danger" id="s-pattern-disable-btn">${t('disable_btn')}</button>`
+                      ? `<button type="button" class="btn btn-sm btn-danger" id="s-pattern-disable-btn">Disable</button>`
                       : ''
                   }
                 </div>
@@ -264,20 +261,20 @@
             </div>
             <button type="button" class="btn btn-ghost btn-sm" id="s-replay-onboarding-btn" style="align-self:flex-start;">
               <i data-lucide="rotate-ccw"></i>
-              <span>${t('replay_onboarding')}</span>
+              <span>Replay Onboarding</span>
             </button>
           </div>
         </section>
 
         <section class="card">
           <div class="card-header">
-            <h2 class="card-title"><i data-lucide="shield-check"></i> ${t('ws_mode_calendar_title')}</h2>
+            <h2 class="card-title"><i data-lucide="shield-check"></i> Workspace Mode &amp; Calendar</h2>
           </div>
           <div class="form-stack">
-            <p class="record-sub">${t('active_mode_lbl')} <span class="badge badge-accent">${state.settings.activeWorkspace === 'distributor' ? t('ws_business_mgmt') : t('ws_project_mgmt')}</span></p>
-            <p class="record-sub">${t('locked_mode_desc')}</p>
+            <p class="record-sub">Active Mode: <span class="badge badge-accent">${state.settings.activeWorkspace === 'distributor' ? 'Business Finance Management' : 'Project Finance Management'}</span></p>
+            <p class="record-sub">This device is locked to your selected workspace mode.</p>
             <div class="form-group">
-              <label class="form-label" for="s-date-style">${t('ec_display_style_label')}</label>
+              <label class="form-label" for="s-date-style">Ethiopian Calendar Display Style</label>
               <select id="s-date-style" class="form-control">
                 <option value="en" ${dateStyle === 'en' ? 'selected' : ''}>English E.C. (${esc(ecSampleEn)})</option>
                 <option value="am" ${dateStyle === 'am' ? 'selected' : ''}>Amharic E.C. (${esc(ecSampleAm)})</option>
@@ -288,14 +285,14 @@
 
         <section class="card">
           <div class="card-header">
-            <h2 class="card-title"><i data-lucide="database"></i> ${t('data_reset_title')}</h2>
+            <h2 class="card-title"><i data-lucide="database"></i> Data Reset</h2>
           </div>
           <div class="form-stack">
-            <p class="record-sub">${t('data_reset_desc')}</p>
+            <p class="record-sub">Reset all financial and inventory records back to zero if you want a fresh start.</p>
             <div class="action-strip">
               <button type="button" class="btn btn-danger" id="btn-clear-real-books">
                 <i data-lucide="eraser"></i>
-                <span>${t('reset_all_data')}</span>
+                <span>Reset All Data</span>
               </button>
             </div>
           </div>
@@ -303,18 +300,18 @@
 
         <section class="card">
           <div class="card-header">
-            <h2 class="card-title"><i data-lucide="hard-drive-download"></i> ${t('backup_restore_title')}</h2>
+            <h2 class="card-title"><i data-lucide="hard-drive-download"></i> Full Backup &amp; Restore (.json)</h2>
           </div>
           <div class="form-stack">
-            <p class="record-sub">${t('backup_restore_desc')}</p>
+            <p class="record-sub">Download a timestamped JSON snapshot for safe keeping or future PostgreSQL/Prisma migration.</p>
             <div class="action-strip">
               <button type="button" class="btn btn-primary" id="btn-export-json">
                 <i data-lucide="download"></i>
-                <span>${t('export_json_btn')}</span>
+                <span>Export Full Backup (.json)</span>
               </button>
               <button type="button" class="btn btn-secondary" id="btn-restore-json">
                 <i data-lucide="upload"></i>
-                <span>${t('restore_json_btn')}</span>
+                <span>Restore Backup (.json)</span>
               </button>
             </div>
           </div>
@@ -322,7 +319,7 @@
 
         <section class="card">
           <div class="card-header">
-            <h2 class="card-title"><i data-lucide="file-spreadsheet"></i> ${t('export_csv_title')}</h2>
+            <h2 class="card-title"><i data-lucide="file-spreadsheet"></i> Export CSV Reports</h2>
           </div>
           <div class="form-stack">
             <div class="action-strip">
@@ -331,27 +328,27 @@
                   ? `
                     <button type="button" class="btn btn-secondary btn-sm" data-csv="inventory_stock">
                       <i data-lucide="download"></i>
-                      <span>${t('csv_inventory_stock')}</span>
+                      <span>Inventory Stock (.csv)</span>
                     </button>
                     <button type="button" class="btn btn-secondary btn-sm" data-csv="customer_credits">
                       <i data-lucide="download"></i>
-                      <span>${t('csv_customer_credits')}</span>
+                      <span>Customer Credit Balances (.csv)</span>
                     </button>
                   `
                   : `
                     <button type="button" class="btn btn-secondary btn-sm" data-csv="project_expenses">
                       <i data-lucide="download"></i>
-                      <span>${t('csv_project_expenses')}</span>
+                      <span>Project Expenses (.csv)</span>
                     </button>
                     <button type="button" class="btn btn-secondary btn-sm" data-csv="client_installments">
                       <i data-lucide="download"></i>
-                      <span>${t('csv_client_installments')}</span>
+                      <span>Client Installments (.csv)</span>
                     </button>
                   `
               }
               <button type="button" class="btn btn-ghost btn-sm" id="btn-print-summary">
                 <i data-lucide="printer"></i>
-                <span>${t('print_summary')}</span>
+                <span>Print Summary</span>
               </button>
             </div>
           </div>
@@ -360,7 +357,7 @@
 
       <section class="card" style="margin-top:14px;">
         <div class="card-header">
-          <h2 class="card-title"><i data-lucide="scroll-text"></i> ${t('audit_trail_title')}</h2>
+          <h2 class="card-title"><i data-lucide="scroll-text"></i> Immutable Audit Trail (Latest 30)</h2>
         </div>
         <div class="record-list">${auditHtml}</div>
       </section>
@@ -499,27 +496,11 @@
       });
     });
 
-    if (global.BirrFlexI18n) {
-      global.BirrFlexI18n.applyStatic(document);
-    }
-
     refreshIcons();
   }
 
   function init() {
     const store = global.BirrFlexStore;
-
-    // Language switchers (EN / አማ)
-    ['lang-select-mobile', 'lang-select-desktop'].forEach((id) => {
-      const sel = document.getElementById(id);
-      if (sel) {
-        sel.addEventListener('change', (e) => {
-          const nextLang = global.BirrFlexI18n.setLang(e.target.value);
-          store.setDateStyle(nextLang === 'am' ? 'am' : 'en');
-          render();
-        });
-      }
-    });
 
     // Theme toggles
     ['theme-toggle-desktop', 'theme-toggle-mobile'].forEach((id) => {
